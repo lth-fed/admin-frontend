@@ -334,7 +334,12 @@
 			return m.ticket_dates_order();
 		}
 		if (form.max_uses < 1) return m.required_fields();
-		if (isTicket && form.allowed_group_ids.some((groupId) => !isWithinBase(groupId)))
+		// Only extra ticket kinds are limited to the base ticket's buyers; the base ticket itself is free to change.
+		if (
+			isTicket &&
+			!isBaseTicket &&
+			form.allowed_group_ids.some((groupId) => !isWithinBase(groupId))
+		)
 			return m.ticket_groups_subset_error();
 		return null;
 	}
