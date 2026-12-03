@@ -628,6 +628,7 @@
 	"visibility_access_base_ticket_help": "The base ticket has been created, so who may see and buy the activity is now edited on the base ticket itself.",
 	"addon_products": "Products using this add-on",
 	"addon_products_help": "The add-on belongs to this product. Unassign it before deleting it.",
+	"dietary_addon_help": "Filled in from the dietary preferences each buyer has saved in the app. It stays a free-text answer without options.",
 	"add_dietary_preferences": "Add dietary preferences",
 	"addons_save_product_first": "Save the product first to add add-ons.",
 	"nav_purchases": "Purchases",
