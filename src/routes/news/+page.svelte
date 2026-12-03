@@ -92,6 +92,7 @@
 			multiple_alternatives: false,
 			has_text_field: false,
 			required: false,
+			is_dietary_preferences: false,
 			options: [emptyOption(0)]
 		};
 	}
@@ -163,6 +164,7 @@
 			multiple_alternatives: question.multiple_alternatives,
 			has_text_field: question.has_text_field,
 			required: question.required,
+			is_dietary_preferences: false,
 			options: question.options.map((option, index) => ({
 				id: option.id,
 				idx: index,
