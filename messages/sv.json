@@ -628,6 +628,7 @@
 	"visibility_access_base_ticket_help": "Grundbiljetten finns nu, så vem som kan se och köpa aktiviteten ändras i grundbiljetten i stället.",
 	"addon_products": "Produkter som använder tillvalet",
 	"addon_products_help": "Tillvalet tillhör den här produkten. Koppla bort det innan det kan tas bort.",
+	"dietary_addon_help": "Fylls i från matpreferenserna som köparen har sparat i appen. Den förblir ett fritextsvar utan alternativ.",
 	"add_dietary_preferences": "Lägg till Matpreferens",
 	"addons_save_product_first": "Spara produkten först för att kunna lägga till tillval.",
 	"nav_purchases": "Köp",

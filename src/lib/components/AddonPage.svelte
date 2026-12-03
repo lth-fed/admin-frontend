@@ -96,6 +96,7 @@
 						required: false,
 						multiple_alternatives: false,
 						has_text_field: false,
+						is_dietary_preferences: false,
 						options: []
 					};
 			if (!addon) throw new Error(m.not_found());

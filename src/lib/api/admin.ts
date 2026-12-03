@@ -712,7 +712,7 @@ export async function refundPurchase(id: string, message?: string): Promise<void
 	mutation(
 		await api.POST('/v0/admin/purchases/{id}/refund', {
 			params: { path: { id } },
-			body: { message: message?.trim() || null }
+			body: { message: message?.trim() || undefined }
 		})
 	);
 }

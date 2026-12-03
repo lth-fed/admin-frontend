@@ -135,7 +135,7 @@
 		addonActivityId ? { activityId: addonActivityId } : original ? { productId: original.id } : null
 	);
 	const hasDietaryPreferences = $derived(
-		availableAddons.some((addon) => addon.name.sv.trim().toLocaleLowerCase() === 'matpreferens')
+		availableAddons.some((addon) => addon.is_dietary_preferences)
 	);
 	const dirty = $derived(savedSnapshot !== '' && serialize() !== savedSnapshot);
 	/** Activities the product is linked to, with titles, to explain the link and allow removing it. */
@@ -350,7 +350,7 @@
 		saving = true;
 		error = null;
 		try {
-			const addon = createDietaryPreferencesAddon(availableAddons);
+			const addon = createDietaryPreferencesAddon();
 			await saveAddon(addonOwner, addon);
 			availableAddons = [...availableAddons, addon];
 			update({ addons: [...form.addons, structuredClone(addon)] });
