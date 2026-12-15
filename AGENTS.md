@@ -46,15 +46,24 @@ written to files in their project.
 
 ## My learnings
 
-- `ProductEditor` has a visual-only reduced view: pass `showViewPicker` (used by `/products/new`) to get a
-  "Vy" dropdown; `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content and the
-  bookkeeping tag dropdown and hides everything else. In that view Details and Lager render side by side
-  (`.simplified-form`; other sections span both columns). No behaviour is gated on it.
+- `StockMovementEditor` rows: Enter walks the record boxes (`input/select/textarea` in DOM order)
+  instead of submitting. When a product Combo list is open (`.wx-popup .wx-list`, portaled) Enter is
+  left to Svar to select; otherwise propagation is stopped so it cannot open the list. Enter at the
+  last box focuses the first "+ <kind>" add button, and adding a row focuses the new empty row's
+  product combo. The keydown listener is registered in capture inside an `$effect` (not in markup) —
+  Svelte 5 delegates `keydown` to the app root, so markup handlers run after Svar's, and a wrapper
+  handler would trip `a11y_no_noninteractive_element_interactions`.
 
-- Admin pages can remember an "active group" per page with `ActiveGroupPicker` + `src/lib/active-group.ts`
-  (`fed-admin:active-group:<pageKey>` in localStorage; default = first directly-administered group by
-  path). `/products` uses `pageKey="products"` and lists only the group's products (visibility
-  products hidden) via `/admin/groups/{id}/products`; the sidebar has a Products entry.
+- `ProductEditor` has a visual-only reduced view: pass `showViewPicker` (used by `/products/new`) to
+  get a "Vy" dropdown; `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content
+  and the bookkeeping tag dropdown and hides everything else. In that view Details and Lager render
+  side by side (`.simplified-form`; other sections span both columns). No behaviour is gated on it.
+
+- Admin pages can remember an "active group" per page with `ActiveGroupPicker` +
+  `src/lib/active-group.ts` (`fed-admin:active-group:<pageKey>` in localStorage; default = first
+  directly-administered group by path). `/products` uses `pageKey="products"` and lists only the
+  group's products (visibility products hidden) via `/admin/groups/{id}/products`; the sidebar has a
+  Products entry.
 - Stock is shown for one group at a time: `/stock` is the group view (picker in the header, enable
   tracking inline), `/stock/[groupId]` only remembers the group and redirects to `/stock`. Movement
   editors stay under `/stock/[groupId]/movements/...`.
@@ -71,12 +80,12 @@ written to files in their project.
 - `activity_visibility` products are never listed as tickets; filter with `isVisibilityProduct`.
 - Activity capacity is `max_tickets_per_user`; per-product stock is `sales_stock` (`undefined` = not
   automatically managed).
-- The activity Tickets tab leads with the base ticket (`activity.base_ticket`, an `activity_visibility`
-  product whose `allowed_group_ids` are edited by the "Who can see and buy this activity" picker),
-  followed by a stacked capacity bar over the `sales_stock` of base + extra kinds. Extra `ticket`
-  kinds are listed after it with "Reserved for: <allowed groups>" (server enforces these stay inside
-  the base ticket's groups). Invites (`product_buyers`) are edited on the same tab via
-  `list/invite/removeTicketBuyer`. The base placeholder may be **converted** into a real `ticket`
-  (kind change on the product), after which it is both `baseTicketProduct` and a `ticket` kind:
-  `extraTicketKinds` (regular kinds minus `baseTicketId`) must be used for anything rendered per
-  product, or keyed `{#each}` blocks get duplicate keys.
+- The activity Tickets tab leads with the base ticket (`activity.base_ticket`, an
+  `activity_visibility` product whose `allowed_group_ids` are edited by the "Who can see and buy
+  this activity" picker), followed by a stacked capacity bar over the `sales_stock` of base + extra
+  kinds. Extra `ticket` kinds are listed after it with "Reserved for: <allowed groups>" (server
+  enforces these stay inside the base ticket's groups). Invites (`product_buyers`) are edited on the
+  same tab via `list/invite/removeTicketBuyer`. The base placeholder may be **converted** into a
+  real `ticket` (kind change on the product), after which it is both `baseTicketProduct` and a
+  `ticket` kind: `extraTicketKinds` (regular kinds minus `baseTicketId`) must be used for anything
+  rendered per product, or keyed `{#each}` blocks get duplicate keys.

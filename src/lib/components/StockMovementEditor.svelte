@@ -26,7 +26,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { toasts } from '$lib/toasts.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 
 	let {
 		groupId,
@@ -203,14 +203,62 @@
 	});
 
 	function addRecord(kind: StockRecordKind): void {
-		records = [
-			...records,
-			{
-				product_id: records.at(-1)?.product_id ?? sortedLines[0]?.product_id ?? '',
-				amount: 1,
-				kind
-			}
-		];
+		records = [...records, { product_id: '', amount: 1, kind }];
+		void focusNewestRecord();
+	}
+
+	let recordsEl = $state<HTMLElement | null>(null);
+	let addRecordButtons = $state<HTMLElement | null>(null);
+
+	/** The row "boxes" (combo, select, number input) in DOM order; buttons are skipped. */
+	function recordBoxes(): HTMLElement[] {
+		return recordsEl ? [...recordsEl.querySelectorAll<HTMLElement>('input, select, textarea')] : [];
+	}
+
+	async function focusNewestRecord(): Promise<void> {
+		await tick();
+		const rows = recordsEl?.querySelectorAll<HTMLElement>('.stock-record');
+		const newest = rows?.[rows.length - 1];
+		newest?.querySelector<HTMLElement>('input, select, textarea')?.focus();
+	}
+
+	// Captured before the row boxes so Enter reaches the dropdown-open check before Svar's
+	// root-delegated handlers run; see `nextBox`.
+	$effect(() => {
+		const el = recordsEl;
+		if (!el) return;
+		el.addEventListener('keydown', nextBox, true);
+		return () => el.removeEventListener('keydown', nextBox, true);
+	});
+
+	/** Combo portals its dropdown outside the row, and only one list can be open at a time. */
+	function comboDropdownOpen(target: HTMLElement): boolean {
+		return Boolean(target.closest('.wx-combo') && document.querySelector('.wx-popup .wx-list'));
+	}
+
+	/** Enter inside a row walks the boxes instead of submitting the movement. */
+	function nextBox(event: KeyboardEvent): void {
+		if (event.key !== 'Enter' || event.isComposing) return;
+		const target = event.target;
+		if (!(target instanceof HTMLElement)) return;
+		// Never let Enter submit the movement.
+		event.preventDefault();
+		const boxes = recordBoxes();
+		const next = boxes[boxes.indexOf(target) + 1];
+		const fallback = addRecordButtons?.querySelector<HTMLElement>('button');
+		const advance = (): void => (next ?? fallback)?.focus();
+		if (comboDropdownOpen(target)) {
+			// An open list means Enter belongs to Combo: it selects, closes, then we move on.
+			queueMicrotask(advance);
+			return;
+		}
+		// Otherwise keep Enter from reaching Combo, where it would open the list.
+		// CAVEAT: capture-phase stopPropagation swallows Enter for everything in the rows, and
+		// `comboDropdownOpen` probes Svar's portaled dropdown by class name. Both are workarounds
+		// for taking over a third-party widget's keyboard model; if Enter only needs to advance
+		// from the amount field, drop this and handle keydown on that input instead.
+		event.stopPropagation();
+		advance();
 	}
 
 	function removeRecord(index: number): void {
@@ -339,7 +387,7 @@
 							: m.stock_add_record_help()}
 				</p>
 			</div>
-			<div class="toolbar wrap">
+			<div class="toolbar wrap" bind:this={addRecordButtons}>
 				{#each addActions as action (action.kind)}
 					<button class="button-link secondary" type="button" onclick={() => addRecord(action.kind)}
 						>+ {action.label()}</button>
@@ -348,26 +396,28 @@
 			{#if records.length === 0}
 				<p class="empty-state">{m.empty()}</p>
 			{/if}
-			{#each records as record, index (index)}
-				<div class="stock-record">
-					<SearchSelect
-						label={m.product()}
-						value={record.product_id}
-						options={productOptions}
-						onchange={(product_id) => (record.product_id = product_id)} />
-					<div class="field">
-						<span>{m.kind()}</span>
-						<span class="pill">{kindLabel(record.kind)}</span>
+			<div bind:this={recordsEl}>
+				{#each records as record, index (index)}
+					<div class="stock-record">
+						<SearchSelect
+							label={m.product()}
+							value={record.product_id}
+							options={productOptions}
+							onchange={(product_id) => (record.product_id = product_id)} />
+						<div class="field">
+							<span>{m.kind()}</span>
+							<span class="pill">{kindLabel(record.kind)}</span>
+						</div>
+						<label class="field"
+							><span>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
+							<input type="number" step="0.000001" bind:value={record.amount} /></label>
+						<button
+							class="button-link secondary danger-button"
+							type="button"
+							onclick={() => removeRecord(index)}>{m.remove()}</button>
 					</div>
-					<label class="field"
-						><span>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
-						<input type="number" step="0.000001" bind:value={record.amount} /></label>
-					<button
-						class="button-link secondary danger-button"
-						type="button"
-						onclick={() => removeRecord(index)}>{m.remove()}</button>
-				</div>
-			{/each}
+				{/each}
+			</div>
 		</section>
 
 		{#if reconciliation.length > 0 && !stocktake}
