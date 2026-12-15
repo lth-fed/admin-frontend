@@ -46,6 +46,11 @@ written to files in their project.
 
 ## My learnings
 
+- `ProductEditor` has a visual-only reduced view: pass `showViewPicker` (used by `/products/new`) to get a
+  "Vy" dropdown; `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content and the
+  bookkeeping tag dropdown and hides everything else. In that view Details and Lager render side by side
+  (`.simplified-form`; other sections span both columns). No behaviour is gated on it.
+
 - Admin pages can remember an "active group" per page with `ActiveGroupPicker` + `src/lib/active-group.ts`
   (`fed-admin:active-group:<pageKey>` in localStorage; default = first directly-administered group by
   path). `/products` uses `pageKey="products"` and lists only the group's products (visibility
