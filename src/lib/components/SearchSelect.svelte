@@ -8,12 +8,15 @@
 		options,
 		label,
 		placeholder = label,
+		/** Hide the visible label when the surrounding layout already names the column. */
+		showLabel = true,
 		onchange
 	}: {
 		value: string;
 		options: Option[];
 		label: string;
 		placeholder?: string;
+		showLabel?: boolean;
 		onchange: (id: string) => void;
 	} = $props();
 
@@ -31,7 +34,7 @@
 <!-- bits-ui combobox: Enter is ignored while the list is closed and selects the highlighted item
 	while it is open, so callers can drive focus without fighting the widget. -->
 <div class="field search-select">
-	<span>{label}</span>
+	{#if showLabel}<span>{label}</span>{/if}
 	<Combobox.Root
 		type="single"
 		{items}
