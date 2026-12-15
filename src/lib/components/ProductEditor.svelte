@@ -37,6 +37,7 @@
 	import { uploadImage } from '$lib/image';
 	import * as m from '$lib/paraglide/messages';
 	import { emptyProduct, linkedAddons, productBody } from '$lib/product';
+	import { rememberProductView, storedProductView } from '$lib/product-view';
 	import { createDietaryPreferencesAddon } from '$lib/ticket-presets';
 	import {
 		defaultTransferGroups,
@@ -57,15 +58,22 @@
 		/** Managing group preselected on the products page (used for new products only). */
 		groupId = '',
 		/** The activity's placeholder product (`activity_visibility`) becomes a real ticket on save. */
-		convertToTicket = false
+		convertToTicket = false,
+		/** Offer a dropdown that switches to a reduced form with only the essential fields. */
+		showViewPicker = false
 	}: {
 		id: string | null;
 		activityId: string;
 		copyId?: string | null;
 		convertToTicket?: boolean;
 		groupId?: string;
+		showViewPicker?: boolean;
 	} = $props();
 
+	/** Visual-only reduced form: Details, stock unit, alcohol content and bookkeeping tags. */
+	// Only the initial view matters: the picker owns the choice after that.
+	// svelte-ignore state_referenced_locally
+	let simplifiedView = $state(showViewPicker && storedProductView() === 'simplified');
 	let loading = $state(true);
 	let saving = $state(false);
 	let error = $state<string | null>(null);
@@ -541,6 +549,20 @@
 		<h1>{m.product()} · {localize(form.name, '').trim() || m.empty_product()}</h1>
 	</div>
 	<div class="toolbar">
+		{#if showViewPicker}
+			<label class="field view-picker">
+				<span>{m.view_mode()}:</span>
+				<select
+					value={simplifiedView ? 'simplified' : 'full'}
+					onchange={(event) => {
+						simplifiedView = event.currentTarget.value === 'simplified';
+						rememberProductView(simplifiedView ? 'simplified' : 'full');
+					}}>
+					<option value="full">{m.view_full()}</option>
+					<option value="simplified">{m.view_simplified()}</option>
+				</select>
+			</label>
+		{/if}
 		<a
 			class="button-link secondary"
 			href={backActivityId
@@ -555,57 +577,61 @@
 		<p>{m.loading()}</p>
 	</div>
 {:else}
-	<form class="stack" novalidate onsubmit={submit}>
+	<form class="stack" class:simplified-form={simplifiedView} novalidate onsubmit={submit}>
 		{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 
-		<section class="card card-pad stack">
-			<h2>{m.product_type_and_owner()}</h2>
-			<div class="grid-2">
-				<p>{m.product_kind()}: {isTicket ? m.product_kind_ticket() : m.product_kind_normal()}</p>
-				<label class="field"
-					><span>{m.sales_target()}</span>
-					<Select
-						value={form.sales_target_id}
-						options={salesTargetOptions}
-						onchange={({ value }) => update({ sales_target_id: String(value) })} /></label>
-			</div>
-			{#if linkedActivities.length === 0}
-				<p class="muted">{m.store_product()}</p>
-			{:else}
-				<ul class="list">
-					{#each linkedActivities as activity (activity.id)}
-						<li>
-							<div class="list-main">
-								<strong>{localize(activity.title, '') || activity.id}</strong>
-							</div>
-							{#if id && !isTicket}
-								<button
-									class="button-link secondary danger-button"
-									type="button"
-									disabled={saving}
-									onclick={() => void unlinkActivity(activity.id)}>
-									{m.product_unlink_activity()}
-								</button>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
+		{#if !simplifiedView}
+			<section class="card card-pad stack">
+				<h2>{m.product_type_and_owner()}</h2>
+				<div class="grid-2">
+					<p>{m.product_kind()}: {isTicket ? m.product_kind_ticket() : m.product_kind_normal()}</p>
+					<label class="field"
+						><span>{m.sales_target()}</span>
+						<Select
+							value={form.sales_target_id}
+							options={salesTargetOptions}
+							onchange={({ value }) => update({ sales_target_id: String(value) })} /></label>
+				</div>
+				{#if linkedActivities.length === 0}
+					<p class="muted">{m.store_product()}</p>
+				{:else}
+					<ul class="list">
+						{#each linkedActivities as activity (activity.id)}
+							<li>
+								<div class="list-main">
+									<strong>{localize(activity.title, '') || activity.id}</strong>
+								</div>
+								{#if id && !isTicket}
+									<button
+										class="button-link secondary danger-button"
+										type="button"
+										disabled={saving}
+										onclick={() => void unlinkActivity(activity.id)}>
+										{m.product_unlink_activity()}
+									</button>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
+		{/if}
 
-		<section class="card card-pad stack">
+		<section class="card card-pad stack details-section">
 			<h2>{m.details()}</h2>
 			<LocalizedField
 				value={form.name}
 				labelSv={m.name_sv()}
 				labelEn={m.name_en()}
 				required
+				hideEnglish={simplifiedView}
 				onchange={(name) => update({ name })} />
 			<LocalizedField
 				value={form.description}
 				labelSv={m.description_sv()}
 				labelEn={m.description_en()}
 				multiline
+				hideEnglish={simplifiedView}
 				onchange={(description) => update({ description })} />
 			<div class="field">
 				<span>{m.product_picture()}</span>
@@ -630,89 +656,82 @@
 				onchange={(price) => setPrice(price ?? 0)} />
 		</section>
 
-		<section class="card card-pad stack">
-			{#if isTicket}
-				<h2>{m.sales_window()}</h2>
-			{:else}
-				<label class="switch-field">
-					<Switch value={setSalesWindow} onchange={({ value }) => setSalesWindowEnabled(value)} />
-					<span>{m.sales_window_toggle()}</span>
-				</label>
-			{/if}
-			{#if isTicket || setSalesWindow}
-				{#if !isTicket}<h2>{m.sales_window()}</h2>{/if}
-				<div class="date-range">
-					<DateTimePicker
-						label={m.available_from()}
-						value={form.sales_start}
-						disabled={salesStartLocked}
-						error={isTicket && isBaseTicket && !salesStartChosen}
-						onchange={(sales_start) => {
-							salesStartChosen = true;
-							update({ sales_start });
-						}} />
-					<DateTimePicker
-						label={m.available_until()}
-						value={form.sales_stop}
-						error={new Date(form.sales_stop) <= new Date(form.sales_start)}
-						onchange={(sales_stop) => update({ sales_stop })} />
-				</div>
-				{#if isTicket && isBaseTicket && !salesStartChosen}
-					<p class="field-warning" role="alert">{m.ticket_sales_start_required()}</p>
-				{/if}
-				{#if salesStartLocked}<p class="muted">{m.sales_start_locked()}</p>{/if}
-				{#if id && !isTicket}
-					<div>
-						<button
-							class="button-link secondary"
-							type="button"
-							disabled={saving}
-							onclick={endSalesNow}>{m.end_sales_now()}</button>
-					</div>
-				{/if}
-			{/if}
-		</section>
-
-		<section class="card card-pad stack">
-			<h2>{m.transfer_settings()}</h2>
-			<label class="switch-field">
-				<Switch value={transfersEnabled} onchange={({ value }) => setTransfers(value)} />
-				<span>{m.allow_transfers()}</span>
-			</label>
-			<p class="muted">{m.allow_transfers_help()}</p>
-			{#if transfersEnabled}
+		{#if !simplifiedView}
+			<section class="card card-pad stack">
 				{#if isTicket}
+					<h2>{m.sales_window()}</h2>
+				{:else}
 					<label class="switch-field">
-						<Switch
-							value={transferWindowLimited}
-							onchange={({ value }) => setTransferWindowLimited(value)} />
-						<span>{m.limit_transfer_window()}</span>
+						<Switch value={setSalesWindow} onchange={({ value }) => setSalesWindowEnabled(value)} />
+						<span>{m.sales_window_toggle()}</span>
 					</label>
 				{/if}
-				{#if !isTicket || transferWindowLimited}
+				{#if isTicket || setSalesWindow}
+					{#if !isTicket}<h2>{m.sales_window()}</h2>{/if}
 					<div class="date-range">
 						<DateTimePicker
-							label={m.transfer_from()}
-							value={form.resale_start}
-							onchange={(resale_start) => update({ resale_start })} />
+							label={m.available_from()}
+							value={form.sales_start}
+							disabled={salesStartLocked}
+							error={isTicket && isBaseTicket && !salesStartChosen}
+							onchange={(sales_start) => {
+								salesStartChosen = true;
+								update({ sales_start });
+							}} />
 						<DateTimePicker
-							label={m.transfer_until()}
-							value={form.resale_stop}
-							error={new Date(form.resale_stop) <= new Date(form.resale_start)}
-							onchange={(resale_stop) => update({ resale_stop })} />
+							label={m.available_until()}
+							value={form.sales_stop}
+							error={new Date(form.sales_stop) <= new Date(form.sales_start)}
+							onchange={(sales_stop) => update({ sales_stop })} />
 					</div>
+					{#if isTicket && isBaseTicket && !salesStartChosen}
+						<p class="field-warning" role="alert">{m.ticket_sales_start_required()}</p>
+					{/if}
+					{#if salesStartLocked}<p class="muted">{m.sales_start_locked()}</p>{/if}
+					{#if id && !isTicket}
+						<div>
+							<button
+								class="button-link secondary"
+								type="button"
+								disabled={saving}
+								onclick={endSalesNow}>{m.end_sales_now()}</button>
+						</div>
+					{/if}
 				{/if}
-				{#if !isTicket}
-					<GroupTreePicker
-						title={m.transfer_groups()}
-						{groups}
-						selectedIds={form.transfer_group_ids}
-						inheritDescendants
-						onchange={(transfer_group_ids) => update({ transfer_group_ids })} />
-					<p class="muted">{m.transfer_groups_descendants()}</p>
-				{:else}
-					<p class="muted">{m.transfer_defaults_explanation()}</p>
-					{#if transferCustomized}
+			</section>
+		{/if}
+
+		{#if !simplifiedView}
+			<section class="card card-pad stack">
+				<h2>{m.transfer_settings()}</h2>
+				<label class="switch-field">
+					<Switch value={transfersEnabled} onchange={({ value }) => setTransfers(value)} />
+					<span>{m.allow_transfers()}</span>
+				</label>
+				<p class="muted">{m.allow_transfers_help()}</p>
+				{#if transfersEnabled}
+					{#if isTicket}
+						<label class="switch-field">
+							<Switch
+								value={transferWindowLimited}
+								onchange={({ value }) => setTransferWindowLimited(value)} />
+							<span>{m.limit_transfer_window()}</span>
+						</label>
+					{/if}
+					{#if !isTicket || transferWindowLimited}
+						<div class="date-range">
+							<DateTimePicker
+								label={m.transfer_from()}
+								value={form.resale_start}
+								onchange={(resale_start) => update({ resale_start })} />
+							<DateTimePicker
+								label={m.transfer_until()}
+								value={form.resale_stop}
+								error={new Date(form.resale_stop) <= new Date(form.resale_start)}
+								onchange={(resale_stop) => update({ resale_stop })} />
+						</div>
+					{/if}
+					{#if !isTicket}
 						<GroupTreePicker
 							title={m.transfer_groups()}
 							{groups}
@@ -720,27 +739,38 @@
 							inheritDescendants
 							onchange={(transfer_group_ids) => update({ transfer_group_ids })} />
 						<p class="muted">{m.transfer_groups_descendants()}</p>
-						<button
-							class="button-link secondary"
-							type="button"
-							onclick={() => {
-								update({ transfer_group_ids: defaultTransferGroups(baseGroups) });
-								transferCustomized = false;
-							}}>{m.reset_transfer_groups()}</button>
 					{:else}
-						<p>{m.transfer_groups_using_defaults()}</p>
-						<button
-							class="button-link secondary"
-							type="button"
-							onclick={() => (transferCustomized = true)}>{m.customize_transfers()}</button>
+						<p class="muted">{m.transfer_defaults_explanation()}</p>
+						{#if transferCustomized}
+							<GroupTreePicker
+								title={m.transfer_groups()}
+								{groups}
+								selectedIds={form.transfer_group_ids}
+								inheritDescendants
+								onchange={(transfer_group_ids) => update({ transfer_group_ids })} />
+							<p class="muted">{m.transfer_groups_descendants()}</p>
+							<button
+								class="button-link secondary"
+								type="button"
+								onclick={() => {
+									update({ transfer_group_ids: defaultTransferGroups(baseGroups) });
+									transferCustomized = false;
+								}}>{m.reset_transfer_groups()}</button>
+						{:else}
+							<p>{m.transfer_groups_using_defaults()}</p>
+							<button
+								class="button-link secondary"
+								type="button"
+								onclick={() => (transferCustomized = true)}>{m.customize_transfers()}</button>
+						{/if}
 					{/if}
+				{:else}
+					<p class="muted">{m.transfers_disabled_help()}</p>
 				{/if}
-			{:else}
-				<p class="muted">{m.transfers_disabled_help()}</p>
-			{/if}
-		</section>
+			</section>
+		{/if}
 
-		<section class="card card-pad stack">
+		<section class="card card-pad stack stock-section">
 			<h2>{m.stock()}</h2>
 			{#if isTicket}<p class="muted">{m.ticket_settings_stock_help()}</p>{/if}
 			{#if !isTicket}<p class="muted">{m.stock_real_manage_hint()}</p>{/if}
@@ -763,7 +793,7 @@
 				<small class="muted">{m.stock_infinite_help()}</small>
 			{/if}
 			<div class="grid-2">
-				{#if (managedStock || isTicket) && !infiniteStock}
+				{#if (managedStock || isTicket) && !infiniteStock && !simplifiedView}
 					<label class="field"
 						><span
 							>{m.stock_available_units({ unit: isTicket ? 'st' : form.stock_unit || 'st' })}</span>
@@ -775,28 +805,49 @@
 								update({ sales_stock: event.currentTarget.valueAsNumber })} /></label>
 				{/if}
 				{#if !isTicket}
-					<label class="field"
-						><span>{m.stock_real()}</span>
-						<input type="number" bind:value={form.stock_real} /></label>
-					<label class="field"
-						><span>{m.stock_unit()}</span>
-						<input type="text" bind:value={form.stock_unit} /></label>
-					<MoneyInput
-						label={m.value_per_unit()}
-						suffix={m.currency_per_unit({ unit: form.stock_unit || 'st' })}
-						value={form.stock_price}
-						onchange={(stock_price) => update({ stock_price: stock_price ?? 0 })} />
-					<HelpTip text={m.max_uses_help()}>
+					{#if !simplifiedView}
 						<label class="field"
-							><span>{m.max_uses()}</span>
-							<input type="number" min="1" bind:value={form.max_uses} /></label>
-					</HelpTip>
+							><span>{m.stock_real()}</span>
+							<input type="number" bind:value={form.stock_real} /></label>
+					{/if}
+					{#if simplifiedView}
+						<div class="field">
+							<span>{m.stock_unit()}</span>
+							<div class="unit-choices" role="group" aria-label={m.stock_unit()}>
+								{#each ['g', 'st'] as unit (unit)}
+									<button
+										type="button"
+										class="unit-choice"
+										class:active={form.stock_unit === unit}
+										aria-pressed={form.stock_unit === unit}
+										onclick={() => update({ stock_unit: unit })}>{unit}</button>
+								{/each}
+							</div>
+						</div>
+					{:else}
+						<label class="field"
+							><span>{m.stock_unit()}</span>
+							<input type="text" bind:value={form.stock_unit} /></label>
+					{/if}
+					{#if !simplifiedView}
+						<MoneyInput
+							label={m.value_per_unit()}
+							suffix={m.currency_per_unit({ unit: form.stock_unit || 'st' })}
+							value={form.stock_price}
+							onchange={(stock_price) => update({ stock_price: stock_price ?? 0 })} />
+						<HelpTip text={m.max_uses_help()}>
+							<label class="field"
+								><span>{m.max_uses()}</span>
+								<input type="number" min="1" bind:value={form.max_uses} /></label>
+						</HelpTip>
+					{/if}
 				{/if}
 			</div>
 		</section>
 
 		<section class="card card-pad stack">
 			<h2>{isTicket ? m.store_physical_sales() : m.store_and_bookkeeping()}</h2>
+			{#if !simplifiedView}
 			<div class="switch-group">
 				<label class="switch-field">
 					<Switch
@@ -813,10 +864,12 @@
 					</label>
 				{/if}
 			</div>
+			{/if}
 			{#if !isTicket}
 				<p class="muted">{m.stock_sales_activity_only_note()}</p>
 			{/if}
 			<div class="toolbar between">
+				{#if !simplifiedView}
 				<div>
 					<h3 class="section-title">{m.bookkeeping()}</h3>
 					<p class="muted">{m.bookkeeping_report_help()}</p>
@@ -824,6 +877,7 @@
 						{m.bookkeeping_total({ total: kronor(bookkeepingTotal), price: kronor(form.price) })}
 					</p>
 				</div>
+				{/if}
 				<button
 					type="button"
 					class="button-link secondary"
@@ -837,7 +891,9 @@
 							[...form.bookkeeping_prices, 0]
 						)}><Plus size={16} />{m.add_bookkeeping_category()}</button>
 			</div>
-			{#if !bookkeepingValid}<p class="muted">{m.addon_bookkeeping_invalid()}</p>{/if}
+			{#if !simplifiedView && !bookkeepingValid}<p class="muted">
+					{m.addon_bookkeeping_invalid()}
+				</p>{/if}
 			{#each form.bookkeeping_tag_ids as tagId, index (index)}
 				<div class="bookkeeping-row">
 					<Select
@@ -848,16 +904,18 @@
 								form.bookkeeping_tag_ids.map((item, i) => (i === index ? String(value) : item)),
 								form.bookkeeping_prices
 							)} />
-					<MoneyInput
-						label={m.bookkeeping_amount()}
-						value={form.bookkeeping_prices[index]}
-						onchange={(price) =>
-							setBookkeeping(
-								form.bookkeeping_tag_ids,
-								form.bookkeeping_prices.map((item, i) =>
-									i === index ? (price ?? Number.NaN) : item
-								)
-							)} />
+					{#if !simplifiedView}
+						<MoneyInput
+							label={m.bookkeeping_amount()}
+							value={form.bookkeeping_prices[index]}
+							onchange={(price) =>
+								setBookkeeping(
+									form.bookkeeping_tag_ids,
+									form.bookkeeping_prices.map((item, i) =>
+										i === index ? (price ?? Number.NaN) : item
+									)
+								)} />
+					{/if}
 					{#if form.bookkeeping_tag_ids.length > 1}
 						<button
 							type="button"
@@ -873,17 +931,19 @@
 				</div>
 			{/each}
 			{#if !isTicket}<div class="grid-2">
-					<label class="field"
-						><span>{m.store_internal_id()}</span>
-						<input type="text" bind:value={form.store_internal_id} />
-						{#if duplicateInternalIds.length > 0}
-							<small class="field-warning" role="alert"
-								>{m.store_internal_id_duplicate({
-									names: duplicateInternalIds
-										.map((product) => localize(product.name, '') || product.id)
-										.join(', ')
-								})}</small>
-						{/if}</label>
+					{#if !simplifiedView}
+						<label class="field"
+							><span>{m.store_internal_id()}</span>
+							<input type="text" bind:value={form.store_internal_id} />
+							{#if duplicateInternalIds.length > 0}
+								<small class="field-warning" role="alert"
+									>{m.store_internal_id_duplicate({
+										names: duplicateInternalIds
+											.map((product) => localize(product.name, '') || product.id)
+											.join(', ')
+									})}</small>
+							{/if}</label>
+					{/if}
 					<label class="field" class:field-error={abvInvalid}
 						><span>{m.store_alcohol_by_volume()}</span>
 						<input
@@ -897,7 +957,7 @@
 				</div>{/if}
 		</section>
 
-		{#if isTicket}
+		{#if isTicket && !simplifiedView}
 			<section class="card card-pad stack">
 				<h2>{m.ticket_settings()}</h2>
 				{#if !isBaseTicket}
@@ -914,60 +974,64 @@
 			</section>
 		{/if}
 
-		<section class="card card-pad stack">
-			{#if isTicket || form.store_online_self_serve}
-				<GroupTreePicker
-					title={m.allowed_groups()}
-					{groups}
-					selectedIds={form.allowed_group_ids}
-					inheritDescendants
-					error={invalidField === m.allowed_groups()}
-					onchange={(allowed_group_ids) => update({ allowed_group_ids })} />
-				<p class="muted">{m.allowed_groups_help()}</p>
-				{#if isTicket}<p class="muted">{m.tickets_group_vs_invites_help()}</p>{/if}
-			{:else}
-				<p class="muted">{m.allowed_groups_self_serve_help()}</p>
-			{/if}
-		</section>
-
-		<section class="card card-pad stack">
-			<div class="section-heading">
-				<h2>{m.addons()}</h2>
-				{#if addonOwner}
-					<a
-						class="button-link secondary"
-						href={addonOwner.activityId
-							? resolve(`/addons/new?activity=${addonOwner.activityId}`)
-							: resolve(`/addons/new?product=${addonOwner.productId}`)}>{m.new_addon()}</a>
-					{#if !hasDietaryPreferences}
-						<button
-							class="button-link secondary"
-							type="button"
-							disabled={saving}
-							onclick={() => void addDietaryPreferences()}>{m.add_dietary_preferences()}</button>
-					{/if}
+		{#if !simplifiedView}
+			<section class="card card-pad stack">
+				{#if isTicket || form.store_online_self_serve}
+					<GroupTreePicker
+						title={m.allowed_groups()}
+						{groups}
+						selectedIds={form.allowed_group_ids}
+						inheritDescendants
+						error={invalidField === m.allowed_groups()}
+						onchange={(allowed_group_ids) => update({ allowed_group_ids })} />
+					<p class="muted">{m.allowed_groups_help()}</p>
+					{#if isTicket}<p class="muted">{m.tickets_group_vs_invites_help()}</p>{/if}
+				{:else}
+					<p class="muted">{m.allowed_groups_self_serve_help()}</p>
 				{/if}
-			</div>
-			{#each sortedAddons as addon (addon.id)}
-				<label class="switch-field">
-					<input
-						type="checkbox"
-						checked={form.addons.some((item) => item.id === addon.id)}
-						onchange={(event) => {
-							const checked = event.currentTarget.checked;
-							const remaining = form.addons.filter((item) => item.id !== addon.id);
-							update({
-								addons: checked ? [...remaining, structuredClone(addon)] : remaining
-							});
-						}} />
-					<span>{localize(addon.name)}</span>
-				</label>
-			{:else}
-				<p class="empty-state">
-					{addonOwner ? m.empty() : m.addons_save_product_first()}
-				</p>
-			{/each}
-		</section>
+			</section>
+		{/if}
+
+		{#if !simplifiedView}
+			<section class="card card-pad stack">
+				<div class="section-heading">
+					<h2>{m.addons()}</h2>
+					{#if addonOwner}
+						<a
+							class="button-link secondary"
+							href={addonOwner.activityId
+								? resolve(`/addons/new?activity=${addonOwner.activityId}`)
+								: resolve(`/addons/new?product=${addonOwner.productId}`)}>{m.new_addon()}</a>
+						{#if !hasDietaryPreferences}
+							<button
+								class="button-link secondary"
+								type="button"
+								disabled={saving}
+								onclick={() => void addDietaryPreferences()}>{m.add_dietary_preferences()}</button>
+						{/if}
+					{/if}
+				</div>
+				{#each sortedAddons as addon (addon.id)}
+					<label class="switch-field">
+						<input
+							type="checkbox"
+							checked={form.addons.some((item) => item.id === addon.id)}
+							onchange={(event) => {
+								const checked = event.currentTarget.checked;
+								const remaining = form.addons.filter((item) => item.id !== addon.id);
+								update({
+									addons: checked ? [...remaining, structuredClone(addon)] : remaining
+								});
+							}} />
+						<span>{localize(addon.name)}</span>
+					</label>
+				{:else}
+					<p class="empty-state">
+						{addonOwner ? m.empty() : m.addons_save_product_first()}
+					</p>
+				{/each}
+			</section>
+		{/if}
 
 		<div class="editor-action-dock">
 			<button class="button-link" type="submit" disabled={saving}
@@ -990,8 +1054,65 @@
 {/if}
 
 <style>
+	/* The view picker reads as one boxed line in the header: caption, then the select. */
+	.view-picker.field {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		border: 1px solid #303531;
+		border-radius: 10px;
+		padding: 3px 8px 3px 12px;
+		background: #1a1d1b;
+		/* one size for the caption and the select, defined once */
+		font-size: 0.95rem;
+	}
+	.view-picker.field > span,
+	.view-picker.field select {
+		font-size: 1em;
+	}
+	.view-picker.field select {
+		width: auto;
+		border: 0;
+		padding: 3px 4px;
+		background: transparent;
+	}
 	.product-picture {
 		max-width: 220px;
 		border-radius: 0.5rem;
+	}
+	.unit-choices {
+		display: flex;
+		gap: 6px;
+	}
+	.unit-choice {
+		min-width: 3.2rem;
+		border: 1px solid #3a403c;
+		border-radius: 4px;
+		padding: 4.3px 8px;
+		color: #e4e7e5;
+		background: #141715;
+		font-weight: 450;
+		cursor: pointer;
+	}
+	.unit-choice.active {
+		border-color: #7f8983;
+		background: #292e2b;
+		font-weight: 650;
+	}
+	/* Simplified view: details and stock sit side by side, every other section spans both columns. */
+	.simplified-form {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	/* Keep the cards equal height, but don't spread the Lager fields down the card. */
+	.simplified-form > .stock-section {
+		align-content: start;
+	}
+	.simplified-form > :not(.details-section):not(.stock-section) {
+		grid-column: 1 / -1;
+	}
+	@media (max-width: 620px) {
+		.simplified-form {
+			grid-template-columns: 1fr;
+		}
 	}
 </style>

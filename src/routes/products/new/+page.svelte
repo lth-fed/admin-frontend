@@ -9,4 +9,4 @@
 </script>
 
 <svelte:head><title>{m.product()} · {m.app_name()}</title></svelte:head>
-<ProductEditor id={null} {activityId} {copyId} {groupId} />
+<ProductEditor id={null} {activityId} {copyId} {groupId} showViewPicker />

@@ -18,6 +18,8 @@
 		prefixLabel,
 		prefixSeparator = '',
 		suggestions = [],
+		/** Hide the Swedish/English override option and always mirror the Swedish text (visual-only mode). */
+		hideEnglish = false,
 		onchange
 	}: {
 		value: Localized;
@@ -33,11 +35,13 @@
 		prefixLabel?: string;
 		prefixSeparator?: string;
 		suggestions?: Localized[];
+		hideEnglish?: boolean;
 		onchange: (value: Localized) => void;
 	} = $props();
 
 	let overrideEnglish = $state(
 		untrack(() => {
+			if (hideEnglish) return false;
 			const swedish = value.sv ?? '';
 			const english = value.en ?? '';
 			return (swedish === '' && english === '') || swedish !== english;
@@ -47,7 +51,7 @@
 	const englishSuggestions = `localized-en-${crypto.randomUUID()}`;
 
 	function updateSwedish(sv: string): void {
-		onchange({ ...value, sv, en: overrideEnglish ? (value.en ?? '') : sv });
+		onchange({ ...value, sv, en: hideEnglish || !overrideEnglish ? sv : (value.en ?? '') });
 	}
 
 	function updateEnglish(en: string): void {
@@ -60,7 +64,7 @@
 	}
 </script>
 
-<div class="localized-field-pair">
+<div class="localized-field-pair" class:single-column={hideEnglish}>
 	<label class:field-error={errorSv} class="field">
 		<span>{labelSv}</span>
 		{#if multiline}
@@ -94,52 +98,61 @@
 					>{/each}
 			</datalist>{/if}
 	</label>
-	<div class="localized-english-option">
-		<label class="switch-field localized-override">
-			<Switch value={overrideEnglish} onchange={({ value: enabled }) => toggleOverride(enabled)} />
-			<span>{m.override_english()}</span>
-		</label>
-		{#if overrideEnglish}
-			<label class:field-error={errorEn} class="field localized-english">
-				<span class="visually-hidden">{labelEn}</span>
-				{#if multiline}
-					<textarea
-						{required}
-						aria-invalid={errorEn}
-						aria-label={labelEn}
-						placeholder={placeholderEn}
-						value={value.en ?? ''}
-						oninput={(event) => updateEnglish(event.currentTarget.value)}></textarea>
-				{:else}
-					<div class:invalid={errorEn} class:with-prefix={prefix} class="localized-input">
-						{#if prefix}
-							<span class="input-prefix" title={prefix}>
-								{#if prefixLabel}<span class="visually-hidden"
-										>{prefixLabel}:
-									</span>{/if}{prefix}{value.en?.trim() ? prefixSeparator : ''}
-							</span>
-						{/if}
-						<input
+	{#if !hideEnglish}
+		<div class="localized-english-option">
+			<label class="switch-field localized-override">
+				<Switch
+					value={overrideEnglish}
+					onchange={({ value: enabled }) => toggleOverride(enabled)} />
+				<span>{m.override_english()}</span>
+			</label>
+			{#if overrideEnglish}
+				<label class:field-error={errorEn} class="field localized-english">
+					<span class="visually-hidden">{labelEn}</span>
+					{#if multiline}
+						<textarea
 							{required}
 							aria-invalid={errorEn}
-							list={suggestions.length ? englishSuggestions : undefined}
 							aria-label={labelEn}
 							placeholder={placeholderEn}
 							value={value.en ?? ''}
-							oninput={(event) => updateEnglish(event.currentTarget.value)} />
-					</div>
-				{/if}
-				{#if suggestions.length}<datalist id={englishSuggestions}>
-						{#each suggestions as suggestion, index (index)}<option
-								value={suggestion.en ?? suggestion.sv ?? ''}></option
-							>{/each}
-					</datalist>{/if}
-			</label>
-		{/if}
-	</div>
+							oninput={(event) => updateEnglish(event.currentTarget.value)}></textarea>
+					{:else}
+						<div class:invalid={errorEn} class:with-prefix={prefix} class="localized-input">
+							{#if prefix}
+								<span class="input-prefix" title={prefix}>
+									{#if prefixLabel}<span class="visually-hidden"
+											>{prefixLabel}:
+										</span>{/if}{prefix}{value.en?.trim() ? prefixSeparator : ''}
+								</span>
+							{/if}
+							<input
+								{required}
+								aria-invalid={errorEn}
+								list={suggestions.length ? englishSuggestions : undefined}
+								aria-label={labelEn}
+								placeholder={placeholderEn}
+								value={value.en ?? ''}
+								oninput={(event) => updateEnglish(event.currentTarget.value)} />
+						</div>
+					{/if}
+					{#if suggestions.length}<datalist id={englishSuggestions}>
+							{#each suggestions as suggestion, index (index)}<option
+									value={suggestion.en ?? suggestion.sv ?? ''}></option
+								>{/each}
+						</datalist>{/if}
+				</label>
+			{/if}
+		</div>
+	{/if}
 </div>
 
 <style>
+	/* Without the English override the single field should span the full card width. */
+	.localized-field-pair.single-column {
+		grid-template-columns: 1fr;
+	}
+
 	.localized-input.with-prefix {
 		display: flex;
 		align-items: stretch;
