@@ -222,43 +222,27 @@
 		newest?.querySelector<HTMLElement>('input, select, textarea')?.focus();
 	}
 
-	// Captured before the row boxes so Enter reaches the dropdown-open check before Svar's
-	// root-delegated handlers run; see `nextBox`.
+	// Delegated in an effect rather than in the markup so the wrapper needs no interactive role.
 	$effect(() => {
 		const el = recordsEl;
 		if (!el) return;
-		el.addEventListener('keydown', nextBox, true);
-		return () => el.removeEventListener('keydown', nextBox, true);
+		el.addEventListener('keydown', nextBox);
+		return () => el.removeEventListener('keydown', nextBox);
 	});
-
-	/** Combo portals its dropdown outside the row, and only one list can be open at a time. */
-	function comboDropdownOpen(target: HTMLElement): boolean {
-		return Boolean(target.closest('.wx-combo') && document.querySelector('.wx-popup .wx-list'));
-	}
 
 	/** Enter inside a row walks the boxes instead of submitting the movement. */
 	function nextBox(event: KeyboardEvent): void {
 		if (event.key !== 'Enter' || event.isComposing) return;
 		const target = event.target;
 		if (!(target instanceof HTMLElement)) return;
-		// Never let Enter submit the movement.
+		// Never let Enter submit the movement. The product combobox handles its own Enter:
+		// bits-ui ignores it while the list is closed and selects while it is open, so this
+		// only moves the focus on.
 		event.preventDefault();
 		const boxes = recordBoxes();
 		const next = boxes[boxes.indexOf(target) + 1];
 		const fallback = addRecordButtons?.querySelector<HTMLElement>('button');
-		const advance = (): void => (next ?? fallback)?.focus();
-		if (comboDropdownOpen(target)) {
-			// An open list means Enter belongs to Combo: it selects, closes, then we move on.
-			queueMicrotask(advance);
-			return;
-		}
-		// Otherwise keep Enter from reaching Combo, where it would open the list.
-		// CAVEAT: capture-phase stopPropagation swallows Enter for everything in the rows, and
-		// `comboDropdownOpen` probes Svar's portaled dropdown by class name. Both are workarounds
-		// for taking over a third-party widget's keyboard model; if Enter only needs to advance
-		// from the amount field, drop this and handle keydown on that input instead.
-		event.stopPropagation();
-		advance();
+		(next ?? fallback)?.focus();
 	}
 
 	function removeRecord(index: number): void {
