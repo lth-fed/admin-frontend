@@ -5,6 +5,7 @@
 		getMe,
 		getStockHistory,
 		listGroupProducts,
+		listActivities,
 		listGroupTree,
 		listStock,
 		listStockTransactions,
@@ -14,6 +15,7 @@
 	import { frontendError } from '$lib/api/client';
 	import type {
 		AdminProduct,
+		BriefActivity,
 		Group,
 		StockLine,
 		StockPoint,
@@ -36,6 +38,7 @@
 	let lines = $state<StockLine[]>([]);
 	let products = $state<AdminProduct[]>([]);
 	let transactions = $state<StockTransaction[]>([]);
+	let activities = $state<BriefActivity[]>([]);
 	let showSales = $state(false);
 	let showDiscontinued = $state(false);
 	let loading = $state(true);
@@ -145,20 +148,30 @@
 		}
 	}
 
+	/** An unnamed movement is listed under its activity's name, falling back to its id. */
+	function movementName(transaction: StockTransaction): string {
+		const own = localize(transaction.name, '');
+		if (own) return own;
+		const activity = activities.find((entry) => entry.id === transaction.activity_id);
+		return localize(activity?.title ?? {}, '') || transaction.id;
+	}
+
 	async function loadStock(id: string): Promise<void> {
 		const token = ++requestToken;
 		loadingStock = true;
 		error = null;
 		try {
-			const [stock, movements, groupProducts] = await Promise.all([
+			const [stock, movements, groupProducts, activityList] = await Promise.all([
 				listStock(id),
 				listStockTransactions(id),
-				listGroupProducts(id)
+				listGroupProducts(id),
+				listActivities()
 			]);
 			if (token !== requestToken) return;
 			lines = stock;
 			transactions = movements;
 			products = groupProducts;
+			activities = activityList;
 		} catch (cause) {
 			if (token === requestToken) error = frontendError(cause);
 		} finally {
@@ -361,7 +374,7 @@
 						{#each visibleTransactions as transaction (transaction.id)}
 							<li>
 								<div class="list-main">
-									<strong>{localize(transaction.name, '') || transaction.id}</strong>
+									<strong>{movementName(transaction)}</strong>
 									<span>
 										{dateTime(transaction.time)} ·
 										{transaction.records
