@@ -27,6 +27,8 @@ import type {
 	CreatedUser,
 	Group,
 	GroupNotification,
+	GroupLink,
+	PutGroupLink,
 	Me,
 	PhysicalSalesClient,
 	PurchasedTicket,
@@ -52,11 +54,11 @@ function mutation<T>(response: { data?: T; error?: unknown; response: Response }
 }
 
 export async function getMe(): Promise<Me> {
-	return responseData(await api.GET('/v0/user'));
+	return responseData(await api.GET('/v1/user'));
 }
 
 export async function saveLanguage(language: string): Promise<void> {
-	responseData(await api.PUT('/v0/user/language', { body: language }));
+	responseData(await api.PATCH('/v1/user', { body: { language } }));
 }
 
 export async function getPersonalAccount(): Promise<string | null> {
@@ -72,9 +74,9 @@ export async function unlinkPersonalAccount(): Promise<void> {
 }
 
 export async function listActivities(start?: Date, end?: Date): Promise<BriefActivity[]> {
-	if (!start && !end) return responseData(await api.GET('/v0/activities'));
+	if (!start && !end) return responseData(await api.GET('/v1/activities'));
 	return responseData(
-		await api.GET('/v0/activities', {
+		await api.GET('/v1/activities', {
 			params: {
 				query: {
 					paging_start: start?.toISOString(),
@@ -102,7 +104,7 @@ export async function unlinkActivityItem(activityId: string, productId: string):
 }
 
 export async function getActivity(id: string): Promise<Activity> {
-	return responseData(await api.GET('/v0/activities/{id}', { params: { path: { id } } }));
+	return responseData(await api.GET('/v1/activities/{id}', { params: { path: { id } } }));
 }
 
 export async function saveActivity(id: string, body: PutActivity): Promise<void> {
@@ -749,11 +751,28 @@ export async function deleteActivityNotification(activityId: string, id: string)
 }
 
 export async function listGroupTree(): Promise<Group[]> {
-	return responseData(await api.GET('/v0/groups/tree'));
+	return responseData(await api.GET('/v1/groups/tree'));
 }
 
 export async function saveGroup(id: string, body: PutGroup): Promise<void> {
 	mutation(await api.PUT('/v0/admin/groups/{id}', { params: { path: { id } }, body }));
+}
+
+export async function listGroupLinks(groupId: string): Promise<GroupLink[]> {
+	return responseData(
+		await api.GET('/v0/admin/groups/{group_id}/links', {
+			params: { path: { group_id: groupId } }
+		})
+	);
+}
+
+export async function saveGroupLinks(groupId: string, links: PutGroupLink[]): Promise<GroupLink[]> {
+	return mutation(
+		await api.PUT('/v0/admin/groups/{group_id}/links', {
+			params: { path: { group_id: groupId } },
+			body: links
+		})
+	);
 }
 
 export async function deleteGroup(groupId: string): Promise<void> {

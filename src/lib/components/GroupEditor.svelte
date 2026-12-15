@@ -34,6 +34,7 @@
 	import SalesDevices from '$lib/components/SalesDevices.svelte';
 	import ExpirySelect from '$lib/components/ExpirySelect.svelte';
 	import GroupTags from '$lib/components/GroupTags.svelte';
+	import GroupLinks from '$lib/components/GroupLinks.svelte';
 	import GroupReaders from '$lib/components/GroupReaders.svelte';
 	import GroupSales from '$lib/components/GroupSales.svelte';
 	import { uploadImage } from '$lib/image';
@@ -41,6 +42,7 @@
 	import { toasts } from '$lib/toasts.svelte';
 	import { ArrowLeft } from '@lucide/svelte';
 	import { Switch } from '@svar-ui/svelte-core';
+	import { SvelteMap } from 'svelte/reactivity';
 
 	let { id }: { id: string | null } = $props();
 	let loading = $state(false);
@@ -68,14 +70,6 @@
 	let externalUserName = $state('');
 	let createdExternalUser = $state<string | null>(null);
 	let editorTab = $derived(groupTabIndex(page.url));
-	const editorTabs = new Map<GroupTab, string>([
-		['details', m.group_details()],
-		['members', m.members()],
-		['administrators', m.administrators()],
-		['sales', m.sales()],
-		['tags', m.group_tags()],
-		['readers', m.readers()]
-	]);
 	let form = $state<PutGroup>({
 		path: '',
 		name: { sv: '', en: '' },
@@ -83,6 +77,20 @@
 		propagate_member_visibility_access: false,
 		parent_members_can_join: false,
 		logo_id: ''
+	});
+	const editorTabs = $derived.by(() => {
+		const tabs = new SvelteMap<GroupTab, string>([
+			['details', m.group_details()],
+			['members', m.members()],
+			['administrators', m.administrators()],
+			['sales', m.sales()],
+			['tags', m.group_tags()],
+			['readers', m.readers()],
+			['links', m.group_links()]
+		]);
+		// Only guild-level groups expose contact links.
+		if (!/^tlth\./.test(form.path)) tabs.delete('links');
+		return tabs;
 	});
 	const mainFormDirty = $derived(
 		savedFormSnapshot !== '' && serializeGroup(form) !== savedFormSnapshot
@@ -451,6 +459,9 @@
 		{/if}
 		{#if id && editorTab === 'readers'}
 			<GroupReaders groupId={id} canEdit={directAdmin} />
+		{/if}
+		{#if id && editorTab === 'links' && /^tlth\./.test(form.path)}
+			<GroupLinks groupId={id} canEdit={directAdmin} />
 		{/if}
 		{#if directAdmin && id && editorTab === 'members'}<section class="card card-pad grid-2">
 				<RelationList

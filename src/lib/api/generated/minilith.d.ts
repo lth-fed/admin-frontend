@@ -7153,7 +7153,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/v0/activities': {
+	'/v1/activities': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -7163,8 +7163,7 @@ export interface paths {
 		/**
 		 * `paging_start` & `paging_end` have to both be null or not null.
 		 *     They cannot be more than 50 days apart.
-		 *     That is mainly useful for admins, for normal users not including them results in all
-		 *     upcoming activities.
+		 *     Not including them results in all upcoming activities.
 		 * @description # Errors
 		 *
 		 *     DB, AUTH.
@@ -7247,186 +7246,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/v0/activities/{id}': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * # Errors
-		 * @description - user might not be allowed to access this activity
-		 *     - activity not found
-		 */
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path: {
-					id: string;
-				};
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['Activity'];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/activities/{id}/ticket-kinds': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * The ticket kinds not purchasable due to membership check are not shown.
-		 * @description # Errors
-		 *
-		 *     - user might not be allowed to access this activity
-		 */
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path: {
-					id: string;
-				};
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['ActivityTicketKind'][];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/time': {
+	'/v1/time': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -7508,7 +7328,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/v0/groups/tree': {
+	'/v1/groups/tree': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -7516,11 +7336,10 @@ export interface paths {
 			cookie?: never;
 		};
 		/**
-		 * List all groups the user is a direct or transitive member of.
-		 *     for groups.
+		 * Lists every group the caller is a direct or transitive member of.
 		 * @description # Errors
 		 *
-		 *     DB, AUTH
+		 *     DB, AUTH.
 		 */
 		get: {
 			parameters: {
@@ -7597,7 +7416,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/v0/groups/for-filters': {
+	'/v1/groups/{group_id}/links': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -7605,184 +7424,12 @@ export interface paths {
 			cookie?: never;
 		};
 		/**
-		 * List all groups the user has visibility/notification settings for and groups with events
-		 *     in the future or recent path.
+		 * Lists a group's contact links and phone numbers for its direct members.
 		 * @description # Errors
 		 *
-		 *     DB, AUTH
+		 *     AUTH, DB, NOT FOUND.
 		 */
 		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['Group'][];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/groups/joinable': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/** Lists groups the user can request direct membership in. */
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['JoinableGroup'][];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/groups/{group_id}/member-request': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		/**
-		 * Requests direct membership in a group, or joins it immediately when direct members of the
-		 *     parent group may join (`groups.parent_members_can_join`). Otherwise eligibility comes only
-		 *     from a direct membership in one of the group's configured joiner groups.
-		 */
-		put: {
 			parameters: {
 				query?: never;
 				header?: never;
@@ -7797,7 +7444,9 @@ export interface paths {
 					headers: {
 						[name: string]: unknown;
 					};
-					content?: never;
+					content: {
+						'application/json; charset=utf-8': components['schemas']['GroupLink'][];
+					};
 				};
 				/** @description This is for user input errors. */
 				400: {
@@ -7849,6 +7498,7 @@ export interface paths {
 				};
 			};
 		};
+		put?: never;
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -7856,21 +7506,20 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/v0/groups/{group_id}': {
+	'/v0/admin/groups/{group_id}/links': {
 		parameters: {
 			query?: never;
 			header?: never;
 			path?: never;
 			cookie?: never;
 		};
-		get?: never;
-		put?: never;
-		post?: never;
 		/**
-		 * # Errors
-		 * @description - errors if the user is an admin of this group
+		 * Lists a group's contact links for its direct administrators.
+		 * @description # Errors
+		 *
+		 *     AUTH, DB.
 		 */
-		delete: {
+		get: {
 			parameters: {
 				query?: never;
 				header?: never;
@@ -7885,7 +7534,9 @@ export interface paths {
 					headers: {
 						[name: string]: unknown;
 					};
-					content?: never;
+					content: {
+						'application/json; charset=utf-8': components['schemas']['GroupLink'][];
+					};
 				};
 				/** @description This is for user input errors. */
 				400: {
@@ -7936,374 +7587,25 @@ export interface paths {
 					};
 				};
 			};
-		};
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/tickets': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
 		};
 		/**
-		 * # Errors
-		 * @description AUTH, DB
-		 */
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['PurchasedTicket'][];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/tickets/{id}/receipt': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path: {
-					id: string;
-				};
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/octet-stream': string;
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/tickets/ticket-kind/{id}': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path: {
-					id: string;
-				};
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['Kind'];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/tickets/queue': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * Get the status of the queue. If 404 & user has started transacting, this means the purchase
-		 *     went through!
+		 * Replaces a group's contact links. Phone numbers are ordinary entries with a `tel:` link.
 		 * @description # Errors
 		 *
-		 *     - 404 not found when the user is not queued (neither reservation queue nor release queue)
-		 */
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['QueueResponse'];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		/**
-		 * Places the user in the queue for this `ticket_kind`.
-		 *     - if queue response is queued, get queue status & display wait &
-		 *     (if reservation queue: refresh GET /queue every 15 seconds, else refresh after the ticket is released)
-		 *     (server tries to send push notification that they got reservation)
-		 *     - if queue response is reserved, go to buy
-		 *     - wait until the ticket kind's `purchasing_available_start` (+5-15 seconds) (+5s in case the
-		 *     backend is slow, +-10 s to not overload server)
-		 *     (runtime releases tickets when it's time)
-		 * @description You have to call this once every 15 minutes BEFORE release since it removes the queue spot after 20
-		 *     minutes. The frontend gates this to only be able to be in queue within 15 minutes of
-		 *     release.
-		 *
-		 *     # Errors
-		 *
-		 *     None
+		 *     AUTH, DB. BAD (`link`) for a URI without one of the allowed schemes.
 		 */
 		put: {
 			parameters: {
 				query?: never;
 				header?: never;
-				path?: never;
+				path: {
+					group_id: string;
+				};
 				cookie?: never;
 			};
 			requestBody: {
 				content: {
-					'application/json; charset=utf-8': components['schemas']['QueueRequest'];
+					'application/json; charset=utf-8': components['schemas']['PutGroupLink'][];
 				};
 			};
 			responses: {
@@ -8312,7 +7614,7 @@ export interface paths {
 						[name: string]: unknown;
 					};
 					content: {
-						'application/json; charset=utf-8': components['schemas']['PurchaseStatus'];
+						'application/json; charset=utf-8': components['schemas']['GroupLink'][];
 					};
 				};
 				/** @description This is for user input errors. */
@@ -8366,433 +7668,6 @@ export interface paths {
 			};
 		};
 		post?: never;
-		/**
-		 * Cancel the reservation or drop out of queue if the user is no longer interested in buying
-		 *     it (e.g. realize they are broke).
-		 * @description Cancelled / dropped if this returns 200.
-		 *
-		 *     # Errors
-		 *
-		 *     - 404 not found when the user doesn't have a reservation
-		 *     - 403 if another operation with the transaction flow is happening
-		 */
-		delete: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content?: never;
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/tickets/reservation/buy': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		/**
-		 * Try to lock in this reservation by purchasing the ticket.
-		 *     If a transaction is already underway, it's cancelled.
-		 * @description With `reader_id`, the payment starts on that `SumUp` reader and the reservation flow is
-		 *     bypassed completely: no reservation is consumed and an existing one is left to time out.
-		 *     Do not queue/reserve before paying on a reader.
-		 *
-		 *     To see when you've gotten the ticket, poll `GET /queue`. When it's gone (404), you should
-		 *     have a ticket (or the timeout expired). To check which, list the owned tickets (`GET /`), if
-		 *     one from this activity is there it's purchased.
-		 *
-		 *     # Errors
-		 *
-		 *     - addons invalid (they should match the valid addons you got getting the details of this
-		 *     `ticket_kind`)
-		 *     - `ticket_kind` doesn't match current reservation
-		 *     - could not cancel transaction (500)
-		 *     - user already owns a ticket from this event
-		 */
-		post: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody: {
-				content: {
-					'application/json; charset=utf-8': components['schemas']['BuyTicketRequest'];
-				};
-			};
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['BuyTicketResponse'];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/tickets/transfer': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		/**
-		 * You must own the ticket. The recipient must belong to one of the kind's transfer groups or
-		 *     a descendant, and this must be called between `Kind.allow_transfer_ticket_start` and
-		 *     `Kind.allow_transfer_ticket_stop`.
-		 *     Check these values by fetching the data of the Kind using `/v0/tickets/ticket-kind/<uuid>`
-		 */
-		post: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody: {
-				content: {
-					'application/json; charset=utf-8': components['schemas']['TransferRequest'];
-				};
-			};
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content?: never;
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/tickets/validate': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['ValidateActivity'][];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		/**
-		 * Validate (scan) a use.
-		 * @description `purchased_ticket_id` is a `purchase_uses.id`; old QR codes carry the purchase id,
-		 *     which the products migration backfilled as a use id. A used purchase cannot be
-		 *     transferred or resold.
-		 */
-		post: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody: {
-				content: {
-					'application/json; charset=utf-8': components['schemas']['ValidateRequest'];
-				};
-			};
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['ValidateResponse'];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -8809,10 +7684,8 @@ export interface paths {
 		get?: never;
 		put?: never;
 		/**
-		 * `/v0/tickets/callback`
-		 * @description # Errors
-		 *
-		 *     DB errors.
+		 * # Errors
+		 * @description DB errors.
 		 */
 		post: {
 			parameters: {
@@ -10037,6 +8910,100 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/purchases/{id}/apple-pass': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * An Apple Wallet pass (`application/vnd.apple.pkpass`) for a ticket the caller holds.
+		 *     Its barcode is `{"tid": <use id>, "uid": <owner id>}`, the same use as the app's QR without
+		 *     the timestamp, which `/v1/purchase-uses/validate` accepts as `owner_id` until the ticket
+		 *     changes owner.
+		 * @description # Errors
+		 *
+		 *     AUTH, DB. NOT FOUND when this server isn't configured to issue passes, or when the caller
+		 *     does not hold the ticket.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/octet-stream': string;
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/purchases/{id}/use': {
 		parameters: {
 			query?: never;
@@ -10052,11 +9019,15 @@ export interface paths {
 		 *     `use_id` is the QR payload the verifier scans; `GET /purchases` exposes the
 		 *     latest one as `last_use_id` so the app can keep showing the same QR.
 		 *
-		 *     **Using a purchase makes it non-transferable and non-resellable** (both
-		 *     operations reject purchases with any use, see `POST /purchases/:id/transfer`
-		 *     and `POST /purchases/:id/resale`). It also removes an existing resale listing.
-		 *     The app must only call this when the user explicitly wants to use the
-		 *     purchase, never just to display a ticket.
+		 *     **Using a non-ticket purchase makes it non-transferable and non-resellable**, and starting a
+		 *     use removes an existing resale listing. Call it only when the user explicitly wants to use
+		 *     the purchase.
+		 *
+		 *     **Tickets are the exception:** their QR *is* a use, so one has to exist to display the
+		 *     ticket. Showing it spends nothing: a ticket stays transferable and resellable while its
+		 *     latest use is unscanned, and is marked used when a verifier scans it. A ticket paid for
+		 *     through this API starts with its use, so clients show `last_use_id` and never call this;
+		 *     tickets bought before that have none and need one call here.
 		 *
 		 *     # Errors
 		 *
@@ -10150,9 +9121,9 @@ export interface paths {
 		/**
 		 * Buy a purchase that is listed for resale.
 		 * @description Charges the resale price plus the seller's refund fee and the new
-		 *     transaction fee. Add-ons stay exactly as they were. A used purchase is
-		 *     never offered: using one removes its listing and both listing and buying
-		 *     reject purchases with any use.
+		 *     transaction fee. Add-ons stay exactly as they were. A ticket is offered
+		 *     while its latest use is unscanned; scanning removes the listing and both
+		 *     listing and buying re-check it.
 		 *
 		 *     # Errors
 		 *
@@ -10250,7 +9221,8 @@ export interface paths {
 		 * Put an owned purchase up for resale.
 		 * @description Only allowed when every transaction of the purchase is attached to a
 		 *     transaction id, otherwise a refund cannot be guaranteed to reach the
-		 *     right person. A used purchase cannot be listed.
+		 *     right person. A ticket may be used, as long as its latest use has not
+		 *     been scanned; a scanned ticket may already have been used for entry.
 		 *
 		 *     # Errors
 		 *
@@ -10678,11 +9650,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Buy the reserved product.
-		 * @description With `reader_id`, the payment starts on that `SumUp` reader and the reservation flow is
-		 *     bypassed completely: no reservation is consumed, and an existing reservation is left to
-		 *     time out. Clients that pay on a reader must not queue/reserve first.
-		 *
-		 *     # Errors
+		 * @description # Errors
 		 *
 		 *     AUTH, DB.
 		 */
@@ -10776,7 +9744,8 @@ export interface paths {
 		put?: never;
 		/**
 		 * Transfer an owned purchase to another user.
-		 * @description A used purchase cannot be transferred (see `POST /purchases/{id}/use`).
+		 * @description A ticket may be transferred while its latest use is unscanned; other kinds
+		 *     cannot be transferred after use.
 		 *
 		 *     # Errors
 		 *
@@ -10960,8 +9929,9 @@ export interface paths {
 		 * Validate (scan) a use.
 		 * @description `use_id` is a `purchase_uses.id` from `POST /purchases/{id}/use`. Scanning
 		 *     records a `purchase_use_validations` row; it does not consume a use. Repeat
-		 *     scans are allowed and returned as `previous_verifications`. A used purchase
-		 *     can no longer be transferred or resold.
+		 *     scans are allowed and returned as `previous_verifications`. Scanning removes
+		 *     a resale listing and makes the purchase non-transferable; a ticket that is
+		 *     being sold cannot be scanned.
 		 *
 		 *     # Errors
 		 *
@@ -11142,7 +10112,10 @@ export interface paths {
 			cookie?: never;
 		};
 		/**
-		 * Notifications that were sent for this activity.
+		 * Everything sent about this activity that the caller is eligible for, newest first, with
+		 *     read state: news to everyone who can see it, to ticket holders, and ticket releases. Unlike
+		 *     `/v1/notifications` it includes what the caller muted and dismissed, so it is the
+		 *     activity's full record.
 		 * @description # Errors
 		 *
 		 *     AUTH, DB.
@@ -11163,7 +10136,7 @@ export interface paths {
 						[name: string]: unknown;
 					};
 					content: {
-						'application/json; charset=utf-8': components['schemas']['AppActivityNotification'][];
+						'application/json; charset=utf-8': components['schemas']['AppNotification'][];
 					};
 				};
 				/** @description This is for user input errors. */
@@ -11503,19 +10476,115 @@ export interface paths {
 		};
 		get?: never;
 		/**
-		 * Mark everything sent so far as read.
+		 * Mark everything sent up to `up_to` as read, including notifications individually marked
+		 *     unread; anything newer, which the user hasn't seen, stays unread. Without `up_to`,
+		 *     everything sent so far. Dismissals are kept.
 		 * @description # Errors
 		 *
 		 *     AUTH, DB.
 		 */
 		put: {
 			parameters: {
-				query?: never;
+				query?: {
+					up_to?: string;
+				};
 				header?: never;
 				path?: never;
 				cookie?: never;
 			};
 			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/notifications/{id}/state': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Mark one notification read or unread, or remove it from the inbox (or restore it).
+		 * @description # Errors
+		 *
+		 *     AUTH, DB, NOT FOUND when the notification isn't one the caller is eligible for.
+		 */
+		put: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					id: string;
+				};
+				cookie?: never;
+			};
+			requestBody: {
+				content: {
+					'application/json; charset=utf-8': components['schemas']['AppNotificationState'];
+				};
+			};
 			responses: {
 				200: {
 					headers: {
@@ -11670,7 +10739,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/v0/healthcheck': {
+	'/v1/healthcheck': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -11752,6 +10821,2158 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v0/activities': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * One static activity that asks the user to update the app.
+		 * @description # Errors
+		 *
+		 *     AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyBriefActivity'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/activities/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * The update activity, whatever id the client asks for.
+		 * @description # Errors
+		 *
+		 *     AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					_id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyActivity'];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/activities/{id}/ticket-kinds': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					_id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/tickets': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/tickets/{id}/receipt': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					_id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/tickets/ticket-kind/{id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					_id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/tickets/queue': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		/**
+		 * Requests a place in the queue. The clients treat 404 as "not queued".
+		 * @description # Errors
+		 *
+		 *     AUTH.
+		 */
+		put: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		post?: never;
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		delete: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/tickets/reservation/buy': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		post: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/tickets/transfer': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		post: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/tickets/validate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		post: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/user': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyMe'];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/user/notifications': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/user/push_notifications': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * The older spelling of `/v0/user/notifications`.
+		 * @description # Errors
+		 *
+		 *     AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/user/group-settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		put: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/user/group-settings/{group_id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		delete: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					_group_id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/user/activity-settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		put: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/groups/tree': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/groups/for-filters': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/groups/joinable': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyEmpty'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/groups/{group_id}/member-request': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		put: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					_group_id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/groups/{group_id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * # Errors
+		 * @description AUTH.
+		 */
+		delete: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					_group_id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v0/push/register': {
 		parameters: {
 			query?: never;
@@ -11763,7 +12984,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * # Errors
-		 * @description DB.
+		 * @description AUTH.
 		 */
 		post: {
 			parameters: {
@@ -11772,11 +12993,7 @@ export interface paths {
 				path?: never;
 				cookie?: never;
 			};
-			requestBody: {
-				content: {
-					'application/json; charset=utf-8': components['schemas']['RegisterRequest'];
-				};
-			};
+			requestBody?: never;
 			responses: {
 				200: {
 					headers: {
@@ -11850,10 +13067,8 @@ export interface paths {
 		get?: never;
 		put?: never;
 		/**
-		 * Call this before logging out.
-		 * @description # Errors
-		 *
-		 *     DB.
+		 * # Errors
+		 * @description AUTH.
 		 */
 		post: {
 			parameters: {
@@ -11862,11 +13077,7 @@ export interface paths {
 				path?: never;
 				cookie?: never;
 			};
-			requestBody: {
-				content: {
-					'application/json; charset=utf-8': components['schemas']['DeregisterRequest'];
-				};
-			};
+			requestBody?: never;
 			responses: {
 				200: {
 					headers: {
@@ -11924,6 +13135,94 @@ export interface paths {
 				};
 			};
 		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/time': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Kept so old clients that sync the server clock do not log errors.
+		 * @description # Errors
+		 *
+		 *     None.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['LegacyNow'];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -12706,836 +14005,6 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/v0/user/push_notifications': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * Lists notifications from the last six months that the user is currently eligible to
-		 *     receive according to their memberships and notification settings.
-		 * @description # Errors
-		 *
-		 *     AUTH, DB.
-		 */
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['Notification'][];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/user': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * # Errors
-		 * @description AUTH, DB, ENC.
-		 */
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['Me'];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		put?: never;
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/user/dietary-preferences': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		/**
-		 * Saves the user's dietary preferences: free-text lines, an empty list meaning "none". They
-		 *     are health or religious data (GDPR art. 9), so apps save them only with the user's explicit
-		 *     consent. Lines are trimmed; blank ones are dropped.
-		 * @description # Errors
-		 *
-		 *     AUTH, DB. BAD (`dietary_preferences`) for more than 20 lines, a line over 200 characters,
-		 *     or a line break inside a line.
-		 */
-		put: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody: {
-				content: {
-					'application/json; charset=utf-8': string[];
-				};
-			};
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content?: never;
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		post?: never;
-		/**
-		 * Deletes the user's dietary preferences, withdrawing consent to keep them. The apps ask
-		 *     again before the next purchase that has a dietary-preferences add-on. Purchases already
-		 *     made keep the text they were bought with.
-		 * @description # Errors
-		 *
-		 *     AUTH, DB.
-		 */
-		delete: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content?: never;
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/user/language': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		/** Stores the user's preferred language. It must be non-empty & consist of "0-9a-z-". */
-		put: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody: {
-				content: {
-					'application/json; charset=utf-8': string;
-				};
-			};
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content?: never;
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/user/group-settings': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * Deprecated: no-ops kept for older clients. Activity filtering happens on the client.
-		 * @description # Errors
-		 *
-		 *     AUTH.
-		 */
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['GroupSetting'][];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		/**
-		 * Deprecated: no-op kept for older clients.
-		 * @description # Errors
-		 *
-		 *     AUTH.
-		 */
-		put: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody: {
-				content: {
-					'application/json; charset=utf-8': components['schemas']['GroupSetting'];
-				};
-			};
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content?: never;
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/user/group-settings/{group_id}': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		get?: never;
-		put?: never;
-		post?: never;
-		/**
-		 * Deprecated: no-op kept for older clients.
-		 * @description # Errors
-		 *
-		 *     AUTH.
-		 */
-		delete: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path: {
-					_group_id: string;
-				};
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content?: never;
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
-	'/v0/user/activity-settings': {
-		parameters: {
-			query?: never;
-			header?: never;
-			path?: never;
-			cookie?: never;
-		};
-		/**
-		 * Lists the user's explicit group filter settings. Groups without a row
-		 *     inherit from their nearest configured ancestor.
-		 */
-		get: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody?: never;
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['ActivitySetting'][];
-					};
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		/** Creates or replaces an explicit group filter setting. */
-		put: {
-			parameters: {
-				query?: never;
-				header?: never;
-				path?: never;
-				cookie?: never;
-			};
-			requestBody: {
-				content: {
-					'application/json; charset=utf-8': components['schemas']['ActivitySetting'];
-				};
-			};
-			responses: {
-				200: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content?: never;
-				};
-				/** @description This is for user input errors. */
-				400: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for auth errors. This usually requires re-login. */
-				401: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description This is for client application errors. */
-				403: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/**
-				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
-				 *     issue.
-				 */
-				404: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-				/** @description Shit went down and the team is scrambling to fix it. */
-				500: {
-					headers: {
-						[name: string]: unknown;
-					};
-					content: {
-						'application/json; charset=utf-8': components['schemas']['MinilithError'];
-					};
-				};
-			};
-		};
-		post?: never;
-		delete?: never;
-		options?: never;
-		head?: never;
-		patch?: never;
-		trace?: never;
-	};
 	'/v0/user/auth-callback/v1': {
 		parameters: {
 			query?: never;
@@ -13619,6 +14088,258 @@ export interface paths {
 			};
 		};
 		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/user': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * # Errors
+		 * @description AUTH, DB, ENC.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['Me'];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		/**
+		 * Updates the signed-in user's profile. Omitted or `null` fields keep their current value.
+		 * @description `dietary_preferences` is free text with one preference per line (`\n` separated), matching
+		 *     the text recorded for a dietary-preferences add-on. It is health or religious data under
+		 *     GDPR art. 9, so apps save it only with the user's explicit consent.
+		 *
+		 *     # Errors
+		 *
+		 *     AUTH, DB. BAD (`language`, `dietary_preferences`) for invalid input.
+		 */
+		patch: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody: {
+				content: {
+					'application/json; charset=utf-8': components['schemas']['PutMe'];
+				};
+			};
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		trace?: never;
+	};
+	'/v1/user/dietary-preferences': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Deletes the user's dietary preferences, withdrawing consent to keep them. The apps ask
+		 *     again before the next purchase that has a dietary-preferences add-on. Purchases already
+		 *     made keep the text they were bought with.
+		 * @description # Errors
+		 *
+		 *     AUTH, DB.
+		 */
+		delete: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -15357,7 +16078,7 @@ export interface paths {
 						[name: string]: unknown;
 					};
 					content: {
-						'application/json; charset=utf-8': components['schemas']['AdminNewsSummary'][];
+						'application/json; charset=utf-8': components['schemas']['AppNewsSummary'][];
 					};
 				};
 				/** @description This is for user input errors. */
@@ -15426,7 +16147,8 @@ export interface paths {
 			cookie?: never;
 		};
 		/**
-		 * One visible news post, including its questionnaire questions (not the answer stats).
+		 * One visible news post, including its questionnaire questions and options but never answer
+		 *     counts or free-text answers. Those are only available to admins via `/v0/admin/news/{id}`.
 		 * @description # Errors
 		 *
 		 *     `DB`, `NOT_FOUND`.
@@ -15447,7 +16169,7 @@ export interface paths {
 						[name: string]: unknown;
 					};
 					content: {
-						'application/json; charset=utf-8': components['schemas']['AdminNews'];
+						'application/json; charset=utf-8': components['schemas']['AppNews'];
 					};
 				};
 				/** @description This is for user input errors. */
@@ -15611,31 +16333,6 @@ export interface components {
 		};
 		/** @enum {string} */
 		ActivityNotificationKind: 'all' | 'buyers' | 'ticket_holders';
-		/** ActivitySetting */
-		ActivitySetting: {
-			/** Format: uuid */
-			activity_id: string;
-			follow: boolean;
-		};
-		/** ActivityTicketKind */
-		ActivityTicketKind: {
-			/** Format: uuid */
-			id: string;
-			name: {
-				[key: string]: string;
-			};
-			/** Format: int64 */
-			price: number;
-			/** Format: date-time */
-			purchasing_available_start: string;
-			/** Format: date-time */
-			purchasing_available_stop: string;
-			/**
-			 * Format: int32
-			 * @description Null if there's not a shortage of tickets.
-			 */
-			tickets_left?: number;
-		};
 		/** AddonOption */
 		AddonOption: {
 			/** Format: uuid */
@@ -15957,19 +16654,6 @@ export interface components {
 			/** Format: uuid */
 			api_key: string;
 		};
-		/** AppActivityNotification */
-		AppActivityNotification: {
-			/** Format: uuid */
-			id: string;
-			title: {
-				[key: string]: string;
-			};
-			content: {
-				[key: string]: string;
-			};
-			/** Format: date-time */
-			send_at: string;
-		};
 		/** AppBoughtAddon */
 		AppBoughtAddon: {
 			/** Format: uuid */
@@ -15980,6 +16664,40 @@ export interface components {
 		/** AppMarkNotificationsRead */
 		AppMarkNotificationsRead: {
 			ids: string[];
+		};
+		/** AppNews */
+		AppNews: {
+			summary: components['schemas']['AppNewsSummary'];
+			tags: components['schemas']['AppNewsTag'][];
+			questionnaire?: components['schemas']['AppQuestionnaire'];
+		};
+		/** AppNewsSummary */
+		AppNewsSummary: {
+			/** Format: uuid */
+			id: string;
+			/** Format: uuid */
+			group_id: string;
+			group_path: string;
+			group_name: {
+				[key: string]: string;
+			};
+			title: {
+				[key: string]: string;
+			};
+			content: {
+				[key: string]: string;
+			};
+			/** Format: date-time */
+			published_at: string;
+			has_questionnaire: boolean;
+		};
+		/** AppNewsTag */
+		AppNewsTag: {
+			/** Format: uuid */
+			id: string;
+			title: {
+				[key: string]: string;
+			};
 		};
 		/** AppNoShowHint */
 		AppNoShowHint: {
@@ -15995,6 +16713,20 @@ export interface components {
 			 * @description Activity id, news id or product id depending on `kind`.
 			 */
 			target_id?: string;
+			/**
+			 * Format: uuid
+			 * @description The activity it is about: activity news, ticket-holder news and ticket releases.
+			 */
+			activity_id?: string;
+			/** @description Who an activity's notification was addressed to. */
+			audience?: components['schemas']['NotificationAudience'] & unknown;
+			/**
+			 * Format: uuid
+			 * @description The group a news post was published to.
+			 */
+			group_id?: string;
+			/** @description The activity's image, the released product's, or the news group's logo. */
+			image_url?: string;
 			sender: {
 				[key: string]: string;
 			};
@@ -16007,6 +16739,8 @@ export interface components {
 			/** Format: date-time */
 			send_at: string;
 			read: boolean;
+			/** @description Removed from the inbox by the user. The activity's own list still shows it. */
+			dismissed: boolean;
 		};
 		/** AppNotificationEvent */
 		AppNotificationEvent: {
@@ -16018,6 +16752,13 @@ export interface components {
 			 * @description E.g. the activity or news the notification pointed to.
 			 */
 			target_id?: string;
+		};
+		/** AppNotificationState */
+		AppNotificationState: {
+			/** @description Read or unread. Omitted to leave unchanged. */
+			read?: boolean;
+			/** @description Removed from the inbox, or restored. Omitted to leave unchanged. */
+			dismissed?: boolean;
 		};
 		/** AppProduct */
 		AppProduct: {
@@ -16031,7 +16772,7 @@ export interface components {
 			};
 			kind: components['schemas']['ProductKind'];
 			/** @description Whether the caller owns at least one un-refunded copy. */
-			purchased_by_me: boolean;
+			owned_by_me: boolean;
 			name: {
 				[key: string]: string;
 			};
@@ -16041,12 +16782,20 @@ export interface components {
 			image_url?: string;
 			/**
 			 * Format: int64
-			 * @description The product's own (base) price.
+			 * @description The product's own price, without any add-on: what a purchase total starts from before the
+			 *     chosen options are added.
+			 */
+			price_base: number;
+			/**
+			 * Format: int64
+			 * @description The least a customer can pay: the base price plus the cheapest option of every required
+			 *     add-on without a text field (text alone answers one).
 			 */
 			price_min: number;
 			/**
 			 * Format: int64
-			 * @description Base price plus the most expensive option of every add-on.
+			 * @description Base price plus the most expensive option of every add-on. Above `price_min`, show the
+			 *     price as "from `price_min`".
 			 */
 			price_max: number;
 			/** Format: int32 */
@@ -16065,6 +16814,8 @@ export interface components {
 			/** Format: date-time */
 			resale_stop: string;
 			tickets_been_released: boolean;
+			/** @description This product can only be bought while the caller owns another ticket for its activity. */
+			tickets_require_other: boolean;
 			store_general_sales: boolean;
 			store_online_self_serve: boolean;
 			activity_ids: string[];
@@ -16081,7 +16832,7 @@ export interface components {
 			};
 			kind: components['schemas']['ProductKind'];
 			/** @description Whether the caller owns at least one un-refunded copy. */
-			purchased_by_me: boolean;
+			owned_by_me: boolean;
 			name: {
 				[key: string]: string;
 			};
@@ -16091,12 +16842,20 @@ export interface components {
 			image_url?: string;
 			/**
 			 * Format: int64
-			 * @description The product's own (base) price.
+			 * @description The product's own price, without any add-on: what a purchase total starts from before the
+			 *     chosen options are added.
+			 */
+			price_base: number;
+			/**
+			 * Format: int64
+			 * @description The least a customer can pay: the base price plus the cheapest option of every required
+			 *     add-on without a text field (text alone answers one).
 			 */
 			price_min: number;
 			/**
 			 * Format: int64
-			 * @description Base price plus the most expensive option of every add-on.
+			 * @description Base price plus the most expensive option of every add-on. Above `price_min`, show the
+			 *     price as "from `price_min`".
 			 */
 			price_max: number;
 			/** Format: int32 */
@@ -16115,6 +16874,8 @@ export interface components {
 			/** Format: date-time */
 			resale_stop: string;
 			tickets_been_released: boolean;
+			/** @description This product can only be bought while the caller owns another ticket for its activity. */
+			tickets_require_other: boolean;
 			store_general_sales: boolean;
 			store_online_self_serve: boolean;
 			activity_ids: string[];
@@ -16135,6 +16896,12 @@ export interface components {
 			 * @description Price actually paid (may differ from the product's current price).
 			 */
 			paid_price: number;
+			/**
+			 * Format: int64
+			 * @description The base-price component of this purchase at the time it was made. The hidden base-price
+			 *     add-on itself is not included in `purchased_addons`.
+			 */
+			base_price: number;
 			/** Format: date-time */
 			purchased_at: string;
 			/** Format: uuid */
@@ -16146,6 +16913,8 @@ export interface components {
 			activity_time_start?: string;
 			/** Format: date-time */
 			activity_time_end?: string;
+			/** @description Where the activity takes place. */
+			activity_location?: components['schemas']['Location'] & unknown;
 			/** Format: uuid */
 			group_id: string;
 			group_path: string;
@@ -16156,17 +16925,29 @@ export interface components {
 			/** @description False if the caller transferred it away. */
 			owned_by_me: boolean;
 			/**
+			 * @description Whether the caller paid for it, as the original buyer or as a resale buyer. False when it
+			 *     was transferred to them, which is when `/purchases/{id}/receipt` would refuse.
+			 */
+			bought_by_me: boolean;
+			/**
 			 * Format: int32
-			 * @description A purchase with any use can no longer be transferred or resold.
+			 * @description Remaining uses. A ticket can still be transferred or resold while its latest use is
+			 *     unscanned.
 			 */
 			uses_left: number;
 			/** Format: int32 */
 			max_uses: number;
 			/**
 			 * Format: uuid
-			 * @description The latest use; its id is what the QR code encodes. `None` until the first use.
+			 * @description The latest use; its id is `tid` in the QR code (`POST /v1/purchase-uses/validate` says what
+			 *     the code contains). `None` until the first use.
 			 */
 			last_use_id?: string;
+			/**
+			 * @description True when the latest use has been scanned by a verifier. Such a ticket cannot be
+			 *     transferred or resold, because it may already have been used for entry.
+			 */
+			last_use_validated: boolean;
 			/**
 			 * Format: int64
 			 * @description Non-null when the owner put the purchase up for resale.
@@ -16183,8 +16964,47 @@ export interface components {
 			addons: components['schemas']['AppBoughtAddon'][];
 			/** @description Required for `SumUp`; where the hosted checkout returns. */
 			redirect_url?: string;
-			/** @description Pay on this `SumUp` reader instead of a hosted checkout (skips the reservation flow). */
-			reader_id?: string;
+			/**
+			 * Format: uuid
+			 * @description The activity the user is buying from. It is stored on the purchase (and grants access to
+			 *     that activity). Omit when the purchase is not made from an activity view.
+			 */
+			activity_id?: string;
+		};
+		/** AppQuestion */
+		AppQuestion: {
+			/** Format: uuid */
+			id: string;
+			name: {
+				[key: string]: string;
+			};
+			multiple_alternatives: boolean;
+			has_text_field: boolean;
+			required: boolean;
+			options: components['schemas']['AppQuestionOption'][];
+		};
+		/**
+		 * AppQuestionOption
+		 * @description The app-facing questionnaire: questions and options only, never answer counts or free-text
+		 *     answers.
+		 */
+		AppQuestionOption: {
+			/** Format: uuid */
+			id: string;
+			/** Format: int32 */
+			idx: number;
+			name: {
+				[key: string]: string;
+			};
+		};
+		/** AppQuestionnaire */
+		AppQuestionnaire: {
+			/** Format: uuid */
+			product_id: string;
+			title: {
+				[key: string]: string;
+			};
+			questions: components['schemas']['AppQuestion'][];
 		};
 		/** AppResale */
 		AppResale: {
@@ -16239,6 +17059,8 @@ export interface components {
 			creator_path: string;
 			/** @description Whether the caller has opted out of notifications for this tag. */
 			opted_out: boolean;
+			/** @description False for tags everyone gets, such as "Important"; opting out of one is refused. */
+			can_opt_out: boolean;
 		};
 		/** AppTransferRequest */
 		AppTransferRequest: {
@@ -16250,7 +17072,8 @@ export interface components {
 		AppUseResponse: {
 			/**
 			 * Format: uuid
-			 * @description The newly created use. Encode this in the QR code the verifier scans.
+			 * @description The newly created use. The QR the verifier scans is
+			 *     `{"tid": "<this id>", "t": <unix time, seconds>}`.
 			 */
 			use_id: string;
 			/** Format: int32 */
@@ -16274,19 +17097,19 @@ export interface components {
 			is_dietary_preferences: boolean;
 			options: components['schemas']['AddonOption'][];
 		};
-		/** BoughtAddon */
-		BoughtAddon: {
-			/** Format: uuid */
-			id: string;
-			selected_text?: string;
-			selected_options?: number[];
-		};
 		/** BriefActivity */
 		BriefActivity: {
 			/** Format: uuid */
 			id: string;
 			/** @description Includes the creator and every additional host. */
 			host_ids: string[];
+			/**
+			 * @description The paths of `host_ids`' groups, so clients can file an activity under its guilds even
+			 *     when they aren't members of the hosts.
+			 */
+			host_paths: string[];
+			/** @description The activity's tags (`/v1/activity-tags`). */
+			tag_ids: string[];
 			sales_target_group_name: {
 				[key: string]: string;
 			};
@@ -16307,18 +17130,6 @@ export interface components {
 			is_hidden: boolean;
 			/** Format: date-time */
 			earliest_purchasable_ticket_release?: string;
-		};
-		/** BuyTicketRequest */
-		BuyTicketRequest: {
-			/** Format: uuid */
-			ticket_kind: string;
-			/** @description Doesn't matter for free tickets. */
-			provider: components['schemas']['PurchaseProvider'] & unknown;
-			addons: components['schemas']['BoughtAddon'][];
-			/** @description Required for `SumUp` unless a reader is used. */
-			redirect_url?: string;
-			/** @description Pay on this `SumUp` reader instead of a hosted checkout. Skips the reservation flow. */
-			reader_id?: string;
 		};
 		/** BuyTicketResponse */
 		BuyTicketResponse: {
@@ -16404,10 +17215,6 @@ export interface components {
 		CreatedUser: {
 			user_id: string;
 		};
-		/** DeregisterRequest */
-		DeregisterRequest: {
-			device_id: string;
-		};
 		/** ExternalSaleCategory */
 		ExternalSaleCategory: {
 			/**
@@ -16473,6 +17280,16 @@ export interface components {
 			/** Format: uuid */
 			group_id: string;
 		};
+		/** GroupLink */
+		GroupLink: {
+			/** Format: uuid */
+			id: string;
+			name: {
+				[key: string]: string;
+			};
+			/** @description An `http(s):`, `tel:` or `mailto:` URI. */
+			link: string;
+		};
 		/** GroupNotification */
 		GroupNotification: {
 			/** Format: uuid */
@@ -16510,13 +17327,6 @@ export interface components {
 			status: string;
 			device?: components['schemas']['ReaderDevice'];
 		};
-		/** GroupSetting */
-		GroupSetting: {
-			/** Format: uuid */
-			group_id: string;
-			visible: boolean;
-			notification_level: components['schemas']['NotificationLevel'];
-		};
 		/** Host */
 		Host: {
 			name: {
@@ -16527,64 +17337,113 @@ export interface components {
 			path: string;
 			logo_url: string;
 		};
-		/** JoinableGroup */
-		JoinableGroup: {
+		/** @enum {string} */
+		Language: 'sv' | 'en';
+		/** LegacyActivity */
+		LegacyActivity: {
 			/** Format: uuid */
 			id: string;
-			/** Format: group_path */
+			responsible: components['schemas']['LegacyResponsible'];
+			/** Format: uuid */
+			creator_id: string;
+			title: {
+				[key: string]: string;
+			};
+			description: {
+				[key: string]: string;
+			};
+			location: components['schemas']['Location'];
+			/** Format: date-time */
+			time_start: string;
+			/** Format: date-time */
+			time_end: string;
+			image_url: string;
+			/** Format: uuid */
+			image_id: string;
+			is_hidden: boolean;
+			is_hidden_for_other_admins: boolean;
+			/** Format: int32 */
+			max_tickets: number;
+			hosts: components['schemas']['LegacyHost'][];
+			tickets_exist: boolean;
+			/** Format: date-time */
+			earliest_purchasable_ticket_release?: string;
+		};
+		/** LegacyBriefActivity */
+		LegacyBriefActivity: {
+			/** Format: uuid */
+			id: string;
+			host_ids: string[];
+			creator_name: {
+				[key: string]: string;
+			};
+			creator_path: string;
+			title: {
+				[key: string]: string;
+			};
+			description: {
+				[key: string]: string;
+			};
+			location: components['schemas']['Location'];
+			/** Format: date-time */
+			time_start: string;
+			/** Format: date-time */
+			time_end: string;
+			image_url: string;
+			is_hidden: boolean;
+			/** Format: date-time */
+			earliest_purchasable_ticket_release?: string;
+		};
+		/**
+		 * LegacyEmpty
+		 * @description A value the old clients never read because these endpoints always return an
+		 *     empty list. Exists only so the response types are arrays in the spec.
+		 */
+		LegacyEmpty: Record<string, never>;
+		/** LegacyHost */
+		LegacyHost: {
+			/** Format: uuid */
+			id: string;
+			name: {
+				[key: string]: string;
+			};
 			path: string;
-			limit_membership_visibility: boolean;
-			stock_tracking: boolean;
-			propagate_member_visibility_access: boolean;
-			/** @description Direct members of the parent group may join this one without a request. */
-			parent_members_can_join: boolean;
+			logo_url: string;
+		};
+		/** LegacyMe */
+		LegacyMe: {
+			id: string;
+			name: string;
+			language: string;
+			/** Format: date-time */
+			creation: string;
+			groups: components['schemas']['LegacyMyGroup'][];
+			admin_group_ids: string[];
+		};
+		/** LegacyMyGroup */
+		LegacyMyGroup: {
+			/** Format: uuid */
+			id: string;
+			path: string;
 			name: {
 				[key: string]: string;
 			};
 			description: {
 				[key: string]: string;
 			};
-			deleted: boolean;
-			/** Format: uuid */
-			logo_id: string;
 			logo_url: string;
-			requested: boolean;
 		};
-		/** Kind */
-		Kind: {
-			/** Format: uuid */
-			ticket_kind_id: string;
-			ticket_kind_name: {
-				[key: string]: string;
-			};
-			/** Format: uuid */
-			activity_id: string;
-			/** Format: int64 */
-			price: number;
+		/** LegacyNow */
+		LegacyNow: {
 			/** Format: date-time */
-			purchasing_available_start: string;
-			/** Format: date-time */
-			purchasing_available_stop: string;
-			/** Format: int32 */
-			max_tickets: number;
-			for_visibility: boolean;
-			/** Format: int32 */
-			min_tickets: number;
-			/** Format: int32 */
-			reserved_or_purchased_tickets: number;
-			/** Format: date-time */
-			allow_transfer_ticket_start: string;
-			/** Format: date-time */
-			allow_transfer_ticket_stop: string;
-			/** @description A recipient must belong to one of these groups or a descendant. */
-			transfer_group_ids: string[];
-			has_been_purchased: boolean;
-			has_been_released: boolean;
-			allowed_group_ids: string[];
-			available_addons: components['schemas']['AvailableAddon'][];
+			utc: string;
 		};
-		/** @enum {string} */
-		Language: 'sv' | 'en';
+		/** LegacyResponsible */
+		LegacyResponsible: {
+			name: string;
+			/** @description `tel:` or `mailto:`. */
+			contact: string;
+		};
 		/** Location */
 		Location: {
 			name?: {
@@ -16607,11 +17466,11 @@ export interface components {
 			/** @description Groups this user directly administers. */
 			admin_group_ids: string[];
 			/**
-			 * @description The user's saved dietary preferences, one free-text line each, which the apps fill into a
-			 *     product's dietary-preferences add-on (`Addon::is_dietary_preferences`). `None` until the
-			 *     user answers (the apps then ask), empty when they have none.
+			 * @description The user's saved dietary preferences as free text with one preference per line, which the
+			 *     apps fill into a product's dietary-preferences add-on (`Addon::is_dietary_preferences`).
+			 *     `None` until the user answers (the apps then ask), empty when they have none.
 			 */
-			dietary_preferences?: string[];
+			dietary_preferences?: string;
 		};
 		/**
 		 * MinilithError
@@ -16638,31 +17497,22 @@ export interface components {
 			};
 			logo_url: string;
 		};
-		/** Notification */
-		Notification: {
-			/** Format: uuid */
-			id: string;
-			/** Format: uuid */
-			activity_id?: string;
-			sender: {
-				[key: string]: string;
-			};
-			title: {
-				[key: string]: string;
-			};
-			content: {
-				[key: string]: string;
-			};
-			/** Format: date-time */
-			send_at: string;
-		};
+		/**
+		 * @description Who an activity's notification was addressed to.
+		 * @enum {string}
+		 */
+		NotificationAudience: 'all' | 'buyers' | 'ticket_holders';
 		/** @enum {string} */
 		NotificationEventKind: 'sent' | 'opened' | 'dismissed';
 		/** @enum {string} */
 		NotificationKind:
-			'activity' | 'news' | 'ticket_release' | 'transfer' | 'reservation' | 'refund';
-		/** @enum {string} */
-		NotificationLevel: 'none' | 'all';
+			| 'activity'
+			| 'news'
+			| 'ticket_release'
+			| 'transfer'
+			| 'reservation'
+			| 'reservation_queue'
+			| 'refund';
 		/** Now */
 		Now: {
 			/** Format: date-time */
@@ -16774,6 +17624,8 @@ export interface components {
 			for_resale?: number;
 			/** @description Refunded purchases are not income and cannot be used. */
 			refunded: boolean;
+			/** @description The owner told the organizers they will not attend. */
+			no_show_hint: boolean;
 			/**
 			 * Format: int64
 			 * @description How many times it has been used.
@@ -16806,42 +17658,6 @@ export interface components {
 			selected_options: number[];
 			selected_text: string;
 		};
-		/** PurchasedTicket */
-		PurchasedTicket: {
-			/** Format: uuid */
-			ticket_kind_id: string;
-			ticket_kind_name: {
-				[key: string]: string;
-			};
-			/** Format: uuid */
-			activity_id: string;
-			/** Format: uuid */
-			id: string;
-			activity_location: components['schemas']['Location'];
-			activity_title: {
-				[key: string]: string;
-			};
-			/** Format: uuid */
-			creator_id: string;
-			creator_path: string;
-			creator_name: {
-				[key: string]: string;
-			};
-			/** Format: date-time */
-			time_start: string;
-			/** Format: date-time */
-			time_end: string;
-			purchased_addons: components['schemas']['PurchasedAddon'][];
-			/**
-			 * Format: uuid
-			 * @description The latest use; its id is the QR payload. `None` until the first use.
-			 */
-			last_use_id?: string;
-			/** @description False if we have transferred it. */
-			owned_by_me: boolean;
-		};
-		/** @enum {string} */
-		PushPlatform: 'ios' | 'android';
 		/** PutActivity */
 		PutActivity: {
 			responsible_name: string;
@@ -16912,6 +17728,28 @@ export interface components {
 			parent_members_can_join: boolean;
 			/** Format: uuid */
 			logo_id: string;
+		};
+		/** PutGroupLink */
+		PutGroupLink: {
+			name: {
+				[key: string]: string;
+			};
+			/** @description An `http(s):`, `tel:` or `mailto:` URI. Phone numbers use `tel:+46...`. */
+			link: string;
+		};
+		/**
+		 * PutMe
+		 * @description Body of `PATCH /v1/user`. Omitted and `null` fields keep their current value.
+		 */
+		PutMe: {
+			/** @description Preferred language; must be non-empty & consist of "0-9a-z-". */
+			language?: string;
+			/**
+			 * @description Free-text preferences with one preference per line. Empty clears the lines but keeps the
+			 *     answer (the apps then know the user has none); use `DELETE /v1/user/dietary-preferences`
+			 *     to withdraw consent entirely.
+			 */
+			dietary_preferences?: string;
 		};
 		/** PutMembership */
 		PutMembership: {
@@ -17060,11 +17898,6 @@ export interface components {
 			round_id: string;
 			open: boolean;
 		};
-		/** QueueRequest */
-		QueueRequest: {
-			/** Format: uuid */
-			ticket_kind: string;
-		};
 		/** QueueResponse */
 		QueueResponse: {
 			/** Format: uuid */
@@ -17105,12 +17938,6 @@ export interface components {
 		RefundPurchase: {
 			/** @description Shown to the owner in the refund push notification. Empty/absent sends the default text. */
 			message?: string;
-		};
-		/** RegisterRequest */
-		RegisterRequest: {
-			platform: components['schemas']['PushPlatform'];
-			push_token: string;
-			device_id: string;
 		};
 		/** RegisterVoteClient */
 		RegisterVoteClient: {
@@ -17238,12 +18065,6 @@ export interface components {
 			user_id: string;
 			name?: string;
 		};
-		/** TransferRequest */
-		TransferRequest: {
-			/** Format: uuid */
-			purchased_ticket_id: string;
-			to_user: string;
-		};
 		/** UpdateReader */
 		UpdateReader: {
 			name?: string;
@@ -17269,21 +18090,6 @@ export interface components {
 			time_end: string;
 			image_url: string;
 		};
-		/**
-		 * ValidateRequest
-		 * @description The frontend has to encode / decode the QR with both these datapoints, maybe through
-		 *     `<id>.<time>` or JSON.
-		 */
-		ValidateRequest: {
-			/**
-			 * Format: uuid
-			 * @description The id of the `purchase_uses` row encoded in the QR. Old QR codes carried the
-			 *     purchase id; the products migration backfills that as a use id.
-			 */
-			purchased_ticket_id: string;
-			/** Format: date-time */
-			created_at: string;
-		};
 		/** ValidateResponse */
 		ValidateResponse: {
 			verified: boolean;
@@ -17305,16 +18111,31 @@ export interface components {
 		};
 		/**
 		 * ValidateUseRequest
-		 * @description Current shape of the validation request (`POST /v1/purchase-uses/validate`).
+		 * @description `POST /v1/purchase-uses/validate`: a scanned ticket QR.
+		 *
+		 *     The codes are JSON, and exactly one of `created_at` and `owner_id` is needed:
+		 *
+		 *     - The app's own code, `{"tid": "<use id>", "t": <unix time, seconds>}`, which the app writes
+		 *     every time it shows the ticket, so a screenshot goes stale. Send `tid` as `use_id` and `t` as
+		 *     `created_at`; it is accepted within a few minutes of the server's clock.
+		 *     - A Wallet pass's code, `{"tid": "<use id>", "uid": "<owner id>"}`
+		 *     (`/v1/purchases/{id}/apple-pass`), which cannot change. Send `uid` as `owner_id`; it is
+		 *     accepted for as long as the ticket has that owner, so a transfer invalidates the passes
+		 *     already in Wallet.
 		 */
 		ValidateUseRequest: {
 			/**
 			 * Format: uuid
-			 * @description The id of the `purchase_uses` row encoded in the QR.
+			 * @description `tid`: the id of the `purchase_uses` row encoded in the QR.
 			 */
 			use_id: string;
-			/** Format: date-time */
-			created_at: string;
+			/**
+			 * Format: date-time
+			 * @description `t`: when the app made the code. `None` for a wallet pass, whose barcode carries no time.
+			 */
+			created_at?: string;
+			/** @description `uid`: the ticket's owner when a wallet pass was made. */
+			owner_id?: string;
 		};
 		/** Validation */
 		Validation: {
