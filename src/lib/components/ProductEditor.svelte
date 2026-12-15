@@ -177,17 +177,13 @@
 	}
 
 	function setPrice(price: number): void {
+		// The price itself must be stored in every branch; only the booking split differs.
+		update({ price });
 		// A single tag always carries the whole price; a split is left alone.
-		if (form.bookkeeping_prices.length > 1) {
-			update({ price });
-			return;
-		}
+		if (form.bookkeeping_prices.length > 1) return;
 		const tagId = form.bookkeeping_tag_ids[0] ?? defaultBookkeepingTag(productTags);
 		// A free product may book nothing at all, which is all that is possible without tags.
-		if (!tagId) {
-			update({ price });
-			return;
-		}
+		if (!tagId) return;
 		setBookkeeping([tagId], [price]);
 	}
 
@@ -780,7 +776,19 @@
 					{/if}
 					<label class="field"
 						><span>{m.store_alcohol_by_volume()}</span>
-						<input type="number" min="0" bind:value={form.store_alcohol_by_volume} /></label>
+						<!-- The server stores whole percentages (int32); a typed "4,5" would fail to parse. -->
+						<input
+							type="number"
+							min="0"
+							step="1"
+							inputmode="numeric"
+							value={form.store_alcohol_by_volume ?? ''}
+							onchange={(event) => {
+								const typed = event.currentTarget.valueAsNumber;
+								update({
+									store_alcohol_by_volume: Number.isFinite(typed) ? Math.round(typed) : undefined
+								});
+							}} /></label>
 				</div>{/if}
 		</section>
 
