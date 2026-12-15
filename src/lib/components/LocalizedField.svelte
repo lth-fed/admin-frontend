@@ -62,6 +62,15 @@
 		overrideEnglish = enabled;
 		if (!enabled) onchange({ ...value, en: value.sv ?? '' });
 	}
+
+	// Switching to the reduced form (hidden English) must not leave an English override behind:
+	// the switch is gone, the save would fail its "both languages" check, and the English text
+	// has to mirror the Swedish one again.
+	$effect(() => {
+		if (!hideEnglish || !overrideEnglish) return;
+		overrideEnglish = false;
+		onchange({ ...value, en: value.sv ?? '' });
+	});
 </script>
 
 <div class="localized-field-pair" class:single-column={hideEnglish}>
