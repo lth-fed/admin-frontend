@@ -4,7 +4,9 @@
 	import {
 		createStockTransaction,
 		listActivities,
+		listGroupProducts,
 		listGroupTree,
+		listProductTags,
 		listStock,
 		listStockTransactions,
 		replenishStockSalesStock,
@@ -12,6 +14,8 @@
 	} from '$lib/api/admin';
 	import { frontendError } from '$lib/api/client';
 	import type {
+		AdminProduct,
+		AdminProductTag,
 		BriefActivity,
 		Group,
 		PutStockTransaction,
@@ -26,7 +30,8 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { toasts } from '$lib/toasts.svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { onMount, tick } from 'svelte';
+	import { ChevronDown, ChevronRight } from '@lucide/svelte';
+	import { onMount } from 'svelte';
 
 	let {
 		groupId,
@@ -75,17 +80,22 @@
 	const modeKinds = $derived(
 		procurement ? PROCUREMENT_KINDS : stocktake ? STOCKTAKE_KINDS : STORE_KINDS
 	);
-	/** One entry point per kind: the button decides the kind, so every row has a single kind. */
+	/** Sales and their refunds come from checkouts, so they are never recorded by hand here. */
+	const CHECKOUT_KINDS: StockRecordKind[] = ['sales', 'sales-refund'];
+	/** One entry point per kind: the button creates that kind's group of rows. */
 	const addActions = $derived(
-		modeKinds.map((kind) => ({
-			kind,
-			// In a stocktake the row *is* the counted product, so "add row" reads better.
-			label: stocktake ? m.add_record : KIND_LABELS[kind]
-		}))
+		modeKinds
+			.filter((kind) => !CHECKOUT_KINDS.includes(kind))
+			.map((kind) => ({ kind, label: KIND_LABELS[kind]() }))
 	);
 
 	let group = $state<Group | null>(null);
 	let lines = $state<StockLine[]>([]);
+	/** Bookkeeping/product tag per product, from its first tag, shown per row. */
+	const productTagLabels = new SvelteMap<string, string>();
+	type SortKey = 'name' | 'tag';
+	/** No sorting until a column header is pressed; pressing it again restores insertion order. */
+	let sortKey = $state<SortKey | null>(null);
 	let name = $state<Record<string, string>>({ sv: '', en: '' });
 	let existingId = $state<string | null>(null);
 	// Only the first value matters: the movement is opened from one activity and then edited.
@@ -157,13 +167,19 @@
 
 	onMount(async () => {
 		try {
-			const [tree, stock, activityList] = await Promise.all([
+			const [tree, stock, activityList, groupProducts, tags] = await Promise.all([
 				listGroupTree(),
 				listStock(groupId),
-				listActivities()
+				listActivities(),
+				listGroupProducts(groupId),
+				listProductTags()
 			]);
 			group = tree.find((entry) => entry.id === groupId) ?? null;
 			lines = stock;
+			productTagLabels.clear();
+			for (const product of groupProducts) {
+				productTagLabels.set(product.id, tagLabel(product, tags));
+			}
 			activities = sortByLocalizedName(activityList, (activity) => activity.title);
 			if (movementId) {
 				const transactions = await listStockTransactions(groupId);
@@ -186,14 +202,6 @@
 			} else if (stocktake) {
 				// Counted rows are added one by one as the products are found on the shelves.
 				name = { [getLocale()]: m.stock_inventory_movement() };
-			} else if (sortedLines[0]) {
-				records = [
-					{
-						product_id: sortedLines[0].product_id,
-						amount: 1,
-						kind: procurement ? 'purchase' : 'take-out'
-					}
-				];
 			}
 		} catch (cause) {
 			error = frontendError(cause);
@@ -202,25 +210,94 @@
 		}
 	});
 
+	/** A product's tag is the name of the first of its bookkeeping tags (the base-price split). */
+	function tagLabel(product: AdminProduct, tags: AdminProductTag[]): string {
+		const tag = tags.find((entry) => entry.id === product.bookkeeping_tag_ids?.[0]);
+		if (!tag) return '';
+		return localize(tag.name, '') || tag.group_path;
+	}
+
+	const productName = $derived(
+		new SvelteMap(sortedLines.map((line) => [line.product_id, localize(line.name, '')]))
+	);
+	const collator = $derived(new Intl.Collator(getLocale(), { numeric: true, sensitivity: 'base' }));
+
+	/** Rows keep their insertion order until a header sorts them; a row without a product is last. */
+	function compareRows(
+		left: { record: MovementRecord },
+		right: { record: MovementRecord }
+	): number {
+		const leftEmpty = left.record.product_id === '';
+		const rightEmpty = right.record.product_id === '';
+		// A freshly added row has no product yet and must stay at the bottom (stable sort keeps
+		// such rows in the order they were added).
+		if (leftEmpty !== rightEmpty) return leftEmpty ? 1 : -1;
+		if (sortKey === null) return 0;
+		const bySort =
+			sortKey === 'tag'
+				? collator.compare(
+						productTagLabels.get(left.record.product_id) ?? '',
+						productTagLabels.get(right.record.product_id) ?? ''
+					)
+				: 0;
+		if (bySort !== 0) return bySort;
+		return collator.compare(
+			productName.get(left.record.product_id) ?? '',
+			productName.get(right.record.product_id) ?? ''
+		);
+	}
+
+	/** Every kind is one group of rows; a group exists while it has rows. */
+	const recordGroups = $derived(
+		modeKinds.flatMap((kind) => {
+			const rows = records
+				.flatMap((record, index) => (record.kind === kind ? [{ record, index }] : []))
+				.sort(compareRows);
+			return rows.length ? [{ kind, label: KIND_LABELS[kind](), rows }] : [];
+		})
+	);
+	/** A kind can only be created once; afterwards its own button adds rows to the group. */
+	const newGroupActions = $derived(
+		addActions.filter((action) => !recordGroups.some((entry) => entry.kind === action.kind))
+	);
+
+	/** Collapsed groups keep their heading but hide their rows, like a file explorer folder. */
+	let collapsedKinds = $state<StockRecordKind[]>([]);
+	function isCollapsed(kind: StockRecordKind): boolean {
+		return collapsedKinds.includes(kind);
+	}
+	function toggleGroup(kind: StockRecordKind): void {
+		collapsedKinds = isCollapsed(kind)
+			? collapsedKinds.filter((entry) => entry !== kind)
+			: [...collapsedKinds, kind];
+	}
+
 	function addRecord(kind: StockRecordKind): void {
+		const index = records.length;
 		records = [...records, { product_id: '', amount: 1, kind }];
-		void focusNewestRecord();
+		// A row that was just added must be visible, so open its group.
+		collapsedKinds = collapsedKinds.filter((entry) => entry !== kind);
+		focusRow = index;
 	}
 
 	let recordsEl = $state<HTMLElement | null>(null);
-	let addRecordButtons = $state<HTMLElement | null>(null);
 
-	/** The row "boxes" (combo, select, number input) in DOM order; buttons are skipped. */
-	function recordBoxes(): HTMLElement[] {
-		return recordsEl ? [...recordsEl.querySelectorAll<HTMLElement>('input, select, textarea')] : [];
-	}
-
-	async function focusNewestRecord(): Promise<void> {
-		await tick();
-		const rows = recordsEl?.querySelectorAll<HTMLElement>('.stock-record');
-		const newest = rows?.[rows.length - 1];
-		newest?.querySelector<HTMLElement>('input, select, textarea')?.focus();
-	}
+	/**
+	 * Focus the row a button just added. Runs as an effect (not after `tick`) because the new
+	 * group's row only exists once `recordGroups` has re-rendered; `records.length` makes the
+	 * effect run again when that happens.
+	 */
+	let focusRow = $state<number | null>(null);
+	$effect(() => {
+		const index = focusRow;
+		if (index === null || index >= records.length) return;
+		const input = recordsEl?.querySelector<HTMLElement>(
+			`.stock-record[data-record-index="${index}"] input`
+		);
+		if (!input) return;
+		input.focus();
+		focusRow = null;
+	});
 
 	// Delegated in an effect rather than in the markup so the wrapper needs no interactive role.
 	$effect(() => {
@@ -235,22 +312,22 @@
 		if (event.key !== 'Enter' || event.isComposing) return;
 		const target = event.target;
 		if (!(target instanceof HTMLElement)) return;
+		// Buttons (e.g. the group's own add button) handle Enter natively.
+		if (target.closest('button')) return;
 		// Never let Enter submit the movement. The product combobox handles its own Enter:
 		// bits-ui ignores it while the list is closed and selects while it is open, so this
 		// only moves the focus on.
 		event.preventDefault();
-		const boxes = recordBoxes();
+		const group = target.closest<HTMLElement>('.record-group');
+		// Enter stays inside the group: its boxes in DOM order, then the group's own add button.
+		const boxes = group ? [...group.querySelectorAll<HTMLElement>('input, select, textarea')] : [];
 		const next = boxes[boxes.indexOf(target) + 1];
-		const fallback = addRecordButtons?.querySelector<HTMLElement>('button');
-		(next ?? fallback)?.focus();
+		const groupAdd = group?.querySelector<HTMLElement>('.group-add');
+		(next ?? groupAdd)?.focus();
 	}
 
 	function removeRecord(index: number): void {
 		records = records.filter((_, current) => current !== index);
-	}
-
-	function kindLabel(kind: StockRecordKind): string {
-		return KIND_LABELS[kind]();
 	}
 
 	const salesStockByProduct = $derived(
@@ -371,34 +448,81 @@
 							: m.stock_add_record_help()}
 				</p>
 			</div>
-			<div class="toolbar wrap" bind:this={addRecordButtons}>
-				{#each addActions as action (action.kind)}
+			<div class="toolbar wrap">
+				{#each newGroupActions as action (action.kind)}
 					<button class="button-link secondary" type="button" onclick={() => addRecord(action.kind)}
-						>+ {action.label()}</button>
+						>+ {action.label}</button>
 				{/each}
 			</div>
 			{#if records.length === 0}
 				<p class="empty-state">{m.empty()}</p>
 			{/if}
-			<div bind:this={recordsEl}>
-				{#each records as record, index (index)}
-					<div class="stock-record">
-						<SearchSelect
-							label={m.product()}
-							value={record.product_id}
-							options={productOptions}
-							onchange={(product_id) => (record.product_id = product_id)} />
-						<div class="field">
-							<span>{m.kind()}</span>
-							<span class="pill">{kindLabel(record.kind)}</span>
+			<div class="record-groups" bind:this={recordsEl}>
+				{#each recordGroups as entry (entry.kind)}
+					<div class="record-group">
+						<div class="toolbar between">
+							<h3 class="section-title">
+								<button
+									class="group-toggle"
+									type="button"
+									aria-expanded={!isCollapsed(entry.kind)}
+									onclick={() => toggleGroup(entry.kind)}>
+									{#if isCollapsed(entry.kind)}
+										<ChevronRight size={16} />
+									{:else}
+										<ChevronDown size={16} />
+									{/if}
+									{entry.label}
+								</button>
+							</h3>
+							<button
+								class="button-link secondary group-add"
+								type="button"
+								onclick={() => addRecord(entry.kind)}>+ {entry.label}</button>
 						</div>
-						<label class="field"
-							><span>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
-							<input type="number" step="0.000001" bind:value={record.amount} /></label>
-						<button
-							class="button-link secondary danger-button"
-							type="button"
-							onclick={() => removeRecord(index)}>{m.remove()}</button>
+						{#if !isCollapsed(entry.kind)}
+							<div class="stock-record stock-record-head">
+								<button
+									class="sort-button"
+									class:active={sortKey === 'name'}
+									type="button"
+									onclick={() => (sortKey = sortKey === 'name' ? null : 'name')}
+									>{m.product()}</button>
+								<button
+									class="sort-button"
+									class:active={sortKey === 'tag'}
+									type="button"
+									onclick={() => (sortKey = sortKey === 'tag' ? null : 'tag')}>{m.tag()}</button>
+								<span>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
+								<span></span>
+							</div>
+							<div class="record-rows">
+								{#each entry.rows as row (row.index)}
+									<div class="stock-record" data-record-index={row.index}>
+										<SearchSelect
+											label={m.product()}
+											showLabel={false}
+											value={row.record.product_id}
+											options={productOptions}
+											onchange={(product_id) => (row.record.product_id = product_id)} />
+										<span class="pill row-tag"
+											>{productTagLabels.get(row.record.product_id) || '\u00a0'}</span>
+										<label class="field"
+											><span class="visually-hidden"
+												>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
+											<input
+												type="number"
+												step="0.000001"
+												aria-label={stocktake ? m.stock_counted_amount() : m.amount()}
+												bind:value={row.record.amount} /></label>
+										<button
+											class="button-link secondary danger-button"
+											type="button"
+											onclick={() => removeRecord(row.index)}>{m.remove()}</button>
+									</div>
+								{/each}
+							</div>
+						{/if}
 					</div>
 				{/each}
 			</div>
@@ -492,11 +616,66 @@
 {/if}
 
 <style>
+	.record-groups {
+		display: grid;
+		gap: 1.75rem;
+	}
+	.record-group {
+		display: grid;
+		gap: 0.75rem;
+	}
+	.record-rows {
+		display: grid;
+		gap: 0.35rem;
+	}
 	.stock-record {
 		display: grid;
 		grid-template-columns: 2fr 1fr 1fr auto;
 		gap: 1rem;
 		align-items: end;
+	}
+	.sort-button {
+		padding: 0;
+		border: 0;
+		color: #969d98;
+		background: transparent;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.sort-button.active {
+		color: #e4e7e5;
+		text-decoration: underline;
+	}
+	.row-tag {
+		/* Same box as the fields next to it (padding, border, font) so the row lines up exactly;
+		   a non-breaking space keeps an empty tag the same height as a filled one. */
+		align-self: end;
+		display: flex;
+		align-items: center;
+		border: 1px solid transparent;
+		padding: 4.3px 8px;
+		width: 100%;
+		min-width: 0;
+		font-size: 0.87rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.group-toggle {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 0;
+		border: 0;
+		color: inherit;
+		background: transparent;
+		cursor: pointer;
+	}
+	.stock-record-head {
+		color: #d0d4d1;
+		font-size: 0.87rem;
+		font-weight: 650;
 	}
 	.table-scroll {
 		overflow-x: auto;

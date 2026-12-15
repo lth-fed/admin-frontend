@@ -46,10 +46,18 @@ written to files in their project.
 
 ## My learnings
 
-- `StockMovementEditor` rows: Enter walks the record boxes (`input/select/textarea` in DOM order)
-  instead of submitting; at the last box it focuses the first "+ <kind>" add button, and adding a
-  row focuses the new row's (empty) product picker. The keydown listener is attached in an `$effect`
-  (not in markup) to avoid `a11y_no_noninteractive_element_interactions`.
+- `StockMovementEditor` records are grouped by kind: the top buttons create a kind's _group_ (once;
+  a group exists while it has rows), and each group has its own "+ <kind>" button that appends a row
+  to it. Enter walks the row boxes in DOM order and, past the last box, focuses the row's group
+  button. Rows are keyed by their index in `records` (`data-record-index`) because the groups are
+  derived views of it. The keydown listener is attached in an `$effect` (not in markup) to avoid
+  `a11y_no_noninteractive_element_interactions`. Groups can be collapsed (chevron in the heading,
+  `collapsedKinds`); adding a row to a collapsed group reopens it, and group add buttons must stay
+  outside the Enter navigation (they are skipped because `nextBox` ignores `button` targets). Rows
+  also show the product's first bookkeeping tag (`productTagLabels`, from `listGroupProducts` +
+  `listProductTags`). Sorting within a group only happens once a column header is pressed (pressing
+  it again restores insertion order); a row without a product yet always sorts last so a newly added
+  row appears at the bottom.
 - `SearchSelect` (used by `/stock` and the movement rows) is a **bits-ui** `Combobox`
   (`type="single"`, filters on typed text, `inputValue` keeps the input in sync with `value`).
   bits-ui ignores Enter while the list is closed and selects the highlighted item while it is open —
