@@ -47,12 +47,14 @@ written to files in their project.
 ## My learnings
 
 - `StockMovementEditor` rows: Enter walks the record boxes (`input/select/textarea` in DOM order)
-  instead of submitting. When a product Combo list is open (`.wx-popup .wx-list`, portaled) Enter is
-  left to Svar to select; otherwise propagation is stopped so it cannot open the list. Enter at the
-  last box focuses the first "+ <kind>" add button, and adding a row focuses the new empty row's
-  product combo. The keydown listener is registered in capture inside an `$effect` (not in markup) —
-  Svelte 5 delegates `keydown` to the app root, so markup handlers run after Svar's, and a wrapper
-  handler would trip `a11y_no_noninteractive_element_interactions`.
+  instead of submitting; at the last box it focuses the first "+ <kind>" add button, and adding a
+  row focuses the new row's (empty) product picker. The keydown listener is attached in an `$effect`
+  (not in markup) to avoid `a11y_no_noninteractive_element_interactions`.
+- `SearchSelect` (used by `/stock` and the movement rows) is a **bits-ui** `Combobox`
+  (`type="single"`, filters on typed text, `inputValue` keeps the input in sync with `value`).
+  bits-ui ignores Enter while the list is closed and selects the highlighted item while it is open —
+  that is why the stock rows can advance focus on Enter without intercepting keys. Svar's `Combo`
+  remains only in `UserList.svelte`.
 
 - `ProductEditor` has a visual-only reduced view: pass `showViewPicker` (used by `/products/new`) to
   get a "Vy" dropdown; `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content

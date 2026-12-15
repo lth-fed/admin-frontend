@@ -48,6 +48,7 @@
 		"@svar-ui/svelte-core": "^2.6.0",
 		"@svar-ui/svelte-grid": "^2.7.1",
 		"barcode-detector": "^3.2.4",
+		"bits-ui": "^2.24.1",
 		"carta-md": "^4.11.2",
 		"cropperjs": "^2.2.0",
 		"github-markdown-css": "^5.9.0",
