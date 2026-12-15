@@ -7,9 +7,6 @@ export type BriefActivity = components['schemas']['BriefActivity'];
 export type PutActivity = components['schemas']['PutActivity'];
 export type ReportRequest = components['schemas']['ReportRequest'];
 export type ExternalSaleCategory = components['schemas']['ExternalSaleCategory'];
-export type ActivityTicketKind = components['schemas']['ActivityTicketKind'];
-/** Legacy app-facing ticket-kind shape; still returned by the deprecated `/tickets` API. */
-export type TicketKind = components['schemas']['Kind'];
 export type AvailableAddon = components['schemas']['AvailableAddon'];
 export type AdminProduct = components['schemas']['AdminProduct'] & {
 	/** The base-price add-on's split over product tags. Remove once regenerated. */
@@ -157,6 +154,8 @@ export type AdminPurchaseRow = {
 	paid_price: number;
 	for_resale?: number;
 	refunded: boolean;
+	/** The owner told the organizers they will not attend. */
+	no_show_hint: boolean;
 	uses: number;
 	max_uses: number;
 	has_receipt: boolean;
@@ -187,4 +186,15 @@ export type SoldProduct = {
 	revenue: number;
 	uses: number;
 	uses_possible: number;
+};
+
+/** One contact link or phone number (`tel:` link) of a group. */
+export type GroupLink = {
+	id: string;
+	name: Record<string, string>;
+	link: string;
+};
+export type PutGroupLink = {
+	name: Record<string, string>;
+	link: string;
 };

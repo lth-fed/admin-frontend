@@ -4,7 +4,8 @@ export const groupTabIds = [
 	'administrators',
 	'sales',
 	'tags',
-	'readers'
+	'readers',
+	'links'
 ] as const;
 export type GroupTab = (typeof groupTabIds)[number];
 

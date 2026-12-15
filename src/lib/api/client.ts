@@ -2,7 +2,7 @@ import createClient from 'openapi-fetch';
 import { auth } from '$lib/auth.svelte';
 import { apiBaseUrl } from '$lib/config';
 import type { components, paths } from './generated/minilith';
-import type { AdminPurchaseHistoryStep, AdminPurchaseRow, SoldProduct } from './types';
+import type { AdminPurchaseHistoryStep, AdminPurchaseRow, SoldProduct, GroupLink } from './types';
 import { toasts } from '$lib/toasts.svelte';
 
 export async function authenticatedFetch(input: Request): Promise<Response> {
@@ -127,8 +127,31 @@ type PurchasePaths = {
 	};
 };
 
+// Remove this extension once the server's OpenAPI schema has been regenerated.
+type GroupLinkPaths = {
+	'/v0/admin/groups/{group_id}/links': {
+		get: {
+			parameters: { path: { group_id: string } };
+			responses: {
+				200: { content: { 'application/json; charset=utf-8': GroupLink[] } };
+			};
+		};
+		put: {
+			parameters: { path: { group_id: string } };
+			requestBody: {
+				content: {
+					'application/json; charset=utf-8': { name: Record<string, string>; link: string }[];
+				};
+			};
+			responses: {
+				200: { content: { 'application/json; charset=utf-8': GroupLink[] } };
+			};
+		};
+	};
+};
+
 export const api = createClient<
-	paths & ActivityItemPaths & StockPaths & MergedAddonPaths & PurchasePaths
+	paths & ActivityItemPaths & StockPaths & MergedAddonPaths & PurchasePaths & GroupLinkPaths
 >({
 	baseUrl: apiBaseUrl,
 	fetch: authenticatedFetch

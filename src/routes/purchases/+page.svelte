@@ -210,6 +210,15 @@
 	function isExhausted(purchase: AdminPurchaseRow): boolean {
 		return purchase.kind !== 'ticket' && purchase.uses >= purchase.max_uses;
 	}
+
+	/** The per-product summary uses the same rule: used-up tickets are the normal state. */
+	function isSoldExhausted(product: SoldProduct): boolean {
+		return (
+			product.kind !== 'ticket' &&
+			product.uses_possible > 0 &&
+			product.uses >= product.uses_possible
+		);
+	}
 </script>
 
 <svelte:head><title>{m.purchases()} · {m.app_name()}</title></svelte:head>
@@ -280,8 +289,7 @@
 					</thead>
 					<tbody>
 						{#each sortedSold as product (product.product_id)}
-							<tr
-								class:worn-out={product.uses_possible > 0 && product.uses >= product.uses_possible}>
+							<tr class:worn-out={isSoldExhausted(product)}>
 								<td>
 									<a href={resolve('/products/[id]', { id: product.product_id })}
 										>{localize(product.name, '')}</a>
@@ -291,7 +299,7 @@
 								<td>{kronor(product.revenue)}</td>
 								<td>
 									{product.uses} / {product.uses_possible}
-									{#if product.uses_possible > 0 && product.uses >= product.uses_possible}
+									{#if isSoldExhausted(product)}
 										<span class="pill">{m.purchases_used_up()}</span>
 									{/if}
 								</td>
@@ -366,6 +374,9 @@
 								<td>{kronor(purchase.paid_price)}</td>
 								<td class:used-up={isExhausted(purchase)}>
 									{purchase.uses} / {purchase.max_uses}
+									{#if purchase.no_show_hint}
+										<span class="pill">{m.purchases_no_show_hint()}</span>
+									{/if}
 									{#if isExhausted(purchase)}
 										<span class="pill">{m.purchases_used_up()}</span>
 									{/if}

@@ -754,6 +754,7 @@
 					title={m.allowed_groups()}
 					{groups}
 					selectedIds={form.allowed_group_ids}
+					inheritDescendants
 					error={invalidField === m.allowed_groups()}
 					onchange={(allowed_group_ids) => update({ allowed_group_ids })} />
 				<p class="muted">{m.allowed_groups_help()}</p>
