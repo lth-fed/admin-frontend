@@ -647,19 +647,25 @@
 							><span>{m.stock_real()}</span>
 							<input type="number" bind:value={form.stock_real} /></label>
 					{/if}
-					<div class="field">
-						<span>{m.stock_unit()}</span>
-						<div class="unit-choices" role="group" aria-label={m.stock_unit()}>
-							{#each ['g', 'st'] as unit (unit)}
-								<button
-									type="button"
-									class="unit-choice"
-									class:active={form.stock_unit === unit}
-									aria-pressed={form.stock_unit === unit}
-									onclick={() => update({ stock_unit: unit })}>{unit}</button>
-							{/each}
+					{#if simplifiedView}
+						<div class="field">
+							<span>{m.stock_unit()}</span>
+							<div class="unit-choices" role="group" aria-label={m.stock_unit()}>
+								{#each ['g', 'st'] as unit (unit)}
+									<button
+										type="button"
+										class="unit-choice"
+										class:active={form.stock_unit === unit}
+										aria-pressed={form.stock_unit === unit}
+										onclick={() => update({ stock_unit: unit })}>{unit}</button>
+								{/each}
+							</div>
 						</div>
-					</div>
+					{:else}
+						<label class="field"
+							><span>{m.stock_unit()}</span>
+							<input type="text" bind:value={form.stock_unit} /></label>
+					{/if}
 					{#if !simplifiedView}
 						<MoneyInput
 							label={m.value_per_unit()}
