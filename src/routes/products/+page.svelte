@@ -67,8 +67,8 @@
 			const [me, tree] = await Promise.all([getMe(), listGroupTree()]);
 			adminGroupIds = me.admin_group_ids;
 			groups = tree;
-			groupId = resolveActiveGroup('products', tree, me.admin_group_ids);
-			rememberActiveGroup('products', groupId);
+			groupId = resolveActiveGroup(inventoryGroupKey, tree, me.admin_group_ids);
+			rememberActiveGroup(inventoryGroupKey, groupId);
 			if (!groupId) loading = false;
 		} catch (cause) {
 			error = frontendError(cause);
