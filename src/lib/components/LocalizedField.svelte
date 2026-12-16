@@ -20,6 +20,8 @@
 		suggestions = [],
 		/** Hide the Swedish/English override option and always mirror the Swedish text (visual-only mode). */
 		hideEnglish = false,
+		/** Initial state of the override; omitted keeps the "different texts" heuristic. */
+		defaultOverrideEnglish,
 		onchange
 	}: {
 		value: Localized;
@@ -36,12 +38,14 @@
 		prefixSeparator?: string;
 		suggestions?: Localized[];
 		hideEnglish?: boolean;
+		defaultOverrideEnglish?: boolean;
 		onchange: (value: Localized) => void;
 	} = $props();
 
 	let overrideEnglish = $state(
 		untrack(() => {
 			if (hideEnglish) return false;
+			if (defaultOverrideEnglish !== undefined) return defaultOverrideEnglish;
 			const swedish = value.sv ?? '';
 			const english = value.en ?? '';
 			return (swedish === '' && english === '') || swedish !== english;

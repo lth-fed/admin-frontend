@@ -421,6 +421,7 @@
 				labelSv={m.name_sv()}
 				labelEn={m.name_en()}
 				required
+				defaultOverrideEnglish={existingId ? undefined : false}
 				onchange={(value) => (name = value)} />
 			{#if !stocktake}
 				<label class="field"
