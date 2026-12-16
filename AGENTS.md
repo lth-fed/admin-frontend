@@ -68,6 +68,8 @@ written to files in their project.
   get a "Vy" dropdown; `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content
   and the bookkeeping tag dropdown and hides everything else. In that view Details and Lager render
   side by side (`.simplified-form`; other sections span both columns). No behaviour is gated on it.
+  The choice is remembered per browser via `src/lib/product-view.ts` (`fed-admin:product-view`);
+  only the initial value comes from storage, the picker owns it afterwards.
 
 - Admin pages can remember an "active group" per page with `ActiveGroupPicker` +
   `src/lib/active-group.ts` (`fed-admin:active-group:<pageKey>` in localStorage; default = first

@@ -34,6 +34,7 @@
 	import { uploadImage } from '$lib/image';
 	import * as m from '$lib/paraglide/messages';
 	import { emptyProduct, linkedAddons, productBody } from '$lib/product';
+	import { rememberProductView, storedProductView } from '$lib/product-view';
 	import { createDietaryPreferencesAddon } from '$lib/ticket-presets';
 	import {
 		defaultTransferGroups,
@@ -63,7 +64,9 @@
 	} = $props();
 
 	/** Visual-only reduced form: Details, stock unit, alcohol content and bookkeeping tags. */
-	let simplifiedView = $state(false);
+	// Only the initial view matters: the picker owns the choice after that.
+	// svelte-ignore state_referenced_locally
+	let simplifiedView = $state(showViewPicker && storedProductView() === 'simplified');
 	let loading = $state(true);
 	let saving = $state(false);
 	let error = $state<string | null>(null);
@@ -427,7 +430,10 @@
 				<span>{m.view_mode()}</span>
 				<select
 					value={simplifiedView ? 'simplified' : 'full'}
-					onchange={(event) => (simplifiedView = event.currentTarget.value === 'simplified')}>
+					onchange={(event) => {
+						simplifiedView = event.currentTarget.value === 'simplified';
+						rememberProductView(simplifiedView ? 'simplified' : 'full');
+					}}>
 					<option value="full">{m.view_full()}</option>
 					<option value="simplified">{m.view_simplified()}</option>
 				</select>
