@@ -435,7 +435,7 @@
 	<div class="toolbar">
 		{#if showViewPicker}
 			<label class="field view-picker">
-				<span>{m.view_mode()}</span>
+				<span>{m.view_mode()}:</span>
 				<select
 					value={simplifiedView ? 'simplified' : 'full'}
 					onchange={(event) => {
@@ -901,6 +901,28 @@
 {/if}
 
 <style>
+	/* The view picker reads as one boxed line in the header: caption, then the select. */
+	.view-picker.field {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		border: 1px solid #303531;
+		border-radius: 10px;
+		padding: 3px 8px 3px 12px;
+		background: #1a1d1b;
+		/* one size for the caption and the select, defined once */
+		font-size: 0.95rem;
+	}
+	.view-picker.field > span,
+	.view-picker.field select {
+		font-size: 1em;
+	}
+	.view-picker.field select {
+		width: auto;
+		border: 0;
+		padding: 3px 4px;
+		background: transparent;
+	}
 	.product-picture {
 		max-width: 220px;
 		border-radius: 0.5rem;
