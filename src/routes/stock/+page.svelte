@@ -21,7 +21,12 @@
 		StockPoint,
 		StockTransaction
 	} from '$lib/api/types';
-	import { administrableGroups, rememberActiveGroup, resolveActiveGroup } from '$lib/active-group';
+	import {
+		administrableGroups,
+		inventoryGroupKey,
+		rememberActiveGroup,
+		resolveActiveGroup
+	} from '$lib/active-group';
 	import ActiveGroupPicker from '$lib/components/ActiveGroupPicker.svelte';
 	import LineChart from '$lib/components/LineChart.svelte';
 	import SearchSelect from '$lib/components/SearchSelect.svelte';
@@ -263,7 +268,7 @@
 			</a>
 		{/if}
 		<ActiveGroupPicker
-			pageKey="stock"
+			pageKey={inventoryGroupKey}
 			{groups}
 			{adminGroupIds}
 			value={groupId}
