@@ -120,8 +120,8 @@
 			const [me, tree] = await Promise.all([getMe(), listGroupTree()]);
 			adminGroupIds = me.admin_group_ids;
 			groups = tree;
-			groupId = resolveActiveGroup('stock', tree, me.admin_group_ids);
-			rememberActiveGroup('stock', groupId);
+			groupId = resolveActiveGroup(inventoryGroupKey, tree, me.admin_group_ids);
+			rememberActiveGroup(inventoryGroupKey, groupId);
 			// Stock is only fetched when tracking is enabled; otherwise nothing else clears `loading`.
 			if (!tree.some((entry) => entry.id === groupId && entry.stock_tracking === true))
 				loading = false;
