@@ -1,0 +1,327 @@
+/* Pink easter-egg theme. Everything is scoped to `html[data-theme='pink']`, so nothing changes until
+   something sets that attribute (see `src/lib/easter-eggs.ts`). Only the surfaces, text and controls
+   that make up the shell are overridden; the rest of the app inherits them. */
+
+html[data-theme='pink'] {
+	color: #201318;
+	background: #fdf4f8;
+	color-scheme: light;
+}
+html[data-theme='pink'] body {
+	background: #fdf4f8;
+}
+html[data-theme='pink'] .eyebrow {
+	color: #a06c84;
+}
+html[data-theme='pink'] .muted,
+html[data-theme='pink'] .empty-state {
+	color: #7e4d61;
+}
+html[data-theme='pink'] .card {
+	border-color: #f0d2e0;
+	background: #ffffff;
+	box-shadow: 0 7px 25px rgb(200 56 124 / 0.08);
+}
+html[data-theme='pink'] .nested-card,
+html[data-theme='pink'] .readonly-value {
+	border-color: #f0d2e0;
+	background: #fdf1f7;
+}
+html[data-theme='pink'] .field input,
+html[data-theme='pink'] .field textarea,
+html[data-theme='pink'] .field select {
+	border-color: #e5bcd1;
+	color: #201318;
+	background: #ffffff;
+}
+html[data-theme='pink'] .field small {
+	color: #8a5f74;
+}
+html[data-theme='pink'] .button-link {
+	background: #c8387c;
+}
+html[data-theme='pink'] .button-link.secondary,
+html[data-theme='pink'] .icon-button {
+	color: #6d3a51;
+	background: #f6dbe8;
+}
+html[data-theme='pink'] .pill {
+	color: #7e4d61;
+	background: #f7e2ec;
+}
+html[data-theme='pink'] .pill.hidden {
+	color: #9c3a63;
+	background: #fbe0ec;
+}
+html[data-theme='pink'] .error-banner {
+	color: #8f2f2a;
+	background: #fbe4e1;
+	border-color: #e2b6b1;
+}
+html[data-theme='pink'] .success-banner {
+	color: #2f5a3d;
+	background: #e4f0e6;
+	border-color: #bfd3c3;
+}
+html[data-theme='pink'] .info-banner {
+	color: #2f4a5a;
+	background: #e4ecf0;
+	border-color: #bfccd3;
+}
+html[data-theme='pink'] .warning-banner {
+	color: #7a5c1c;
+	background: #fdf3d8;
+	border-color: #d8bb72;
+}
+html[data-theme='pink'] .data-table th,
+html[data-theme='pink'] .data-table td {
+	border-color: #f0d2e0;
+}
+html[data-theme='pink'] .tabs {
+	border-color: #f0d2e0;
+}
+html[data-theme='pink'] .sidebar {
+	color: #3b1f2b;
+	background: #fbe9f1;
+}
+html[data-theme='pink'] .sidebar nav a,
+html[data-theme='pink'] .nav-button {
+	color: #7a5165;
+}
+html[data-theme='pink'] .sidebar nav a.active,
+html[data-theme='pink'] .sidebar nav a:hover,
+html[data-theme='pink'] .nav-button:hover {
+	color: #201318;
+	background: #f6dbe8;
+}
+html[data-theme='pink'] .sidebar-footer {
+	border-color: #f0d2e0;
+}
+/* The sidebar's compact locale picker sets its own dark select (higher specificity than `select`). */
+html[data-theme='pink'] .locale-picker,
+html[data-theme='pink'] .locale-picker.compact {
+	color: #7e4d61;
+}
+html[data-theme='pink'] .locale-picker select,
+html[data-theme='pink'] .locale-picker.compact select {
+	border-color: #e5bcd1;
+	color: #201318;
+	background: #ffffff;
+}
+
+/* Svar's WillowDark wrapper paints its own dark surface and widget colours. */
+html[data-theme='pink'] .wx-theme.wx-willow-dark-theme {
+	color: inherit;
+	background: transparent;
+	color-scheme: light;
+	--wx-color-primary: #c8387c;
+	--wx-color-primary-selected: rgb(200 56 124 / 0.25);
+	--wx-switch-primary: #c8387c;
+	--wx-switch-background: #e6c4d4;
+	--wx-switch-thumb-background: #ffffff;
+	--wx-background: #ffffff;
+	--wx-background-alt: #f6dbe8;
+	--wx-color-font: #201318;
+	--wx-color-font-alt: #7e4d61;
+	--wx-input-background: #ffffff;
+	--wx-popup-background: #ffffff;
+	/* `--wx-border*` are shorthands (e.g. "1px solid …"), not colours: keep them valid. */
+	--wx-border-color: #f0d2e0;
+	--wx-border-light: 1px solid #f0d2e0;
+	--wx-border-medium: 1px solid #f0d2e0;
+	--wx-color-disabled: #f0d2e0;
+	--wx-color-disabled-alt: #ead0dd;
+	--wx-table-header-background: #fdf1f7;
+	--wx-table-select-background: #f6dbe8;
+	--wx-calendar-grid-color: #f0d2e0;
+	--wx-calendar-weekend-background: #fdf1f7;
+}
+
+/* Form controls outside `.field` (component styles set their own dark border/background). */
+html[data-theme='pink'] input,
+html[data-theme='pink'] select,
+html[data-theme='pink'] textarea {
+	border-color: #e5bcd1;
+	color: #201318;
+	background: #ffffff;
+}
+
+/* Editor surfaces that hard-code their own dark panels. */
+html[data-theme='pink'] .editor-action-dock {
+	border-color: #f0d2e0;
+	background: rgb(253 244 248 / 0.9);
+	box-shadow: 0 12px 32px rgb(200 56 124 / 0.12);
+}
+html[data-theme='pink'] .advanced-panel,
+html[data-theme='pink'] .advanced-content,
+html[data-theme='pink'] .option-panel,
+html[data-theme='pink'] .option-panel[open],
+html[data-theme='pink'] .option-content,
+html[data-theme='pink'] .ticket-summary,
+html[data-theme='pink'] .help-tip,
+html[data-theme='pink'] .help-tip-button {
+	border-color: #f0d2e0;
+	color: #201318;
+	background: #fdf1f7;
+}
+html[data-theme='pink'] .capacity-bar {
+	background: #f6dbe8;
+}
+html[data-theme='pink'] .localized-input.with-prefix {
+	border-color: #e5bcd1;
+	background: #ffffff;
+}
+html[data-theme='pink'] .input-prefix,
+html[data-theme='pink'] .currency {
+	border-color: #e5bcd1;
+	color: #7e4d61;
+}
+html[data-theme='pink'] .carta-editor,
+html[data-theme='pink'] .carta-theme__default .carta-renderer {
+	border-color: #f0d2e0;
+	background: #ffffff;
+}
+/* carta-md's own theme variables (the component points them at their *-dark values). */
+html[data-theme='pink'] .carta-theme__default {
+	--border-color: #f0d2e0;
+	--selection-color: rgb(200 56 124 / 0.2);
+	--focus-outline: #c8387c;
+	--hover-color: #f6dbe8;
+	--caret-color: #201318;
+	--text-color: #201318;
+}
+/* github-markdown-css variables used by the preview pane. */
+html[data-theme='pink'] .carta-theme__default .carta-renderer {
+	--fgColor-accent: #c8387c;
+	--fgColor-default: #201318;
+	--fgColor-muted: #7e4d61;
+	--bgColor-muted: #fdf1f7;
+	--bgColor-neutral-muted: rgb(200 56 124 / 8%);
+	--borderColor-default: #f0d2e0;
+	--borderColor-muted: #f0d2e0;
+	--borderColor-neutral-muted: #f0d2e0;
+	color-scheme: light;
+}
+/* Code blocks are forced to shiki's dark tokens; prefer the light ones on a white pane. */
+html[data-theme='pink'] .shiki,
+html[data-theme='pink'] .shiki span {
+	color: var(--shiki-light, #201318) !important;
+}
+
+/* Products page: kind chips and the search field set their own dark surfaces. */
+html[data-theme='pink'] .filter-chip {
+	border-color: #f0d2e0;
+	color: #7e4d61;
+	background: #fdf1f7;
+}
+html[data-theme='pink'] .filter-chip:hover {
+	border-color: #e5bcd1;
+}
+html[data-theme='pink'] .filter-chip.active {
+	border-color: #c8387c;
+	color: #201318;
+	background: #fbe0ec;
+}
+html[data-theme='pink'] .product-search input {
+	border-color: #e5bcd1;
+	color: #201318;
+	background: #ffffff;
+}
+html[data-theme='pink'] .product-card-description {
+	color: #7e4d61;
+}
+
+/* Group pages. */
+html[data-theme='pink'] .group-icon,
+html[data-theme='pink'] .host-tree,
+html[data-theme='pink'] .host-tree-row,
+html[data-theme='pink'] .activity-image-preview img,
+html[data-theme='pink'] .activity-crop-dialog {
+	border-color: #f0d2e0;
+	color: #201318;
+	background: #fdf1f7;
+}
+html[data-theme='pink'] .tree-toggle:hover {
+	background: #f6dbe8;
+}
+html[data-theme='pink'] .host-tree-label,
+html[data-theme='pink'] .host-tree-check,
+html[data-theme='pink'] .host-tree-invite,
+html[data-theme='pink'] .group-list-name,
+html[data-theme='pink'] .host-tree-row {
+	color: #201318;
+}
+html[data-theme='pink'] .host-tree-check small,
+html[data-theme='pink'] .host-tree-invite small {
+	color: #7e4d61;
+}
+html[data-theme='pink'] .wizard-steps li {
+	border-color: #f0d2e0;
+	color: #7e4d61;
+	background: #fdf1f7;
+}
+html[data-theme='pink'] .wizard-steps li span {
+	background: #f6dbe8;
+}
+html[data-theme='pink'] .wizard-steps li.active {
+	border-color: #c8387c;
+	color: #201318;
+}
+html[data-theme='pink'] .wizard-steps li.complete span {
+	color: #ffffff;
+	background: #c8387c;
+}
+/* Translucent dark surfaces (rgb with alpha) that the hex sweep cannot catch. */
+html[data-theme='pink'] .mobile-header {
+	background: rgb(253 244 248 / 0.96);
+}
+html[data-theme='pink'] .scrim {
+	background: rgb(59 25 40 / 0.35);
+}
+
+/* Text sweep: component styles hard-code the dark theme's light text colours. Headings and labels
+   get the primary ink, secondary text a softer plum. */
+html[data-theme='pink'] h1,
+html[data-theme='pink'] h2,
+html[data-theme='pink'] h3,
+html[data-theme='pink'] h4,
+html[data-theme='pink'] strong,
+html[data-theme='pink'] .section-title,
+html[data-theme='pink'] .field > span,
+html[data-theme='pink'] .data-table th {
+	color: #201318;
+}
+html[data-theme='pink'] summary,
+html[data-theme='pink'] .advanced-panel summary,
+html[data-theme='pink'] .option-panel > summary {
+	color: #4a2b37;
+}
+html[data-theme='pink'] .switch-field,
+html[data-theme='pink'] .check-field,
+html[data-theme='pink'] .list-main span,
+html[data-theme='pink'] .data-table td,
+html[data-theme='pink'] .readonly-value small {
+	color: #4a2b37;
+}
+
+/* Calendar and charts. */
+html[data-theme='pink'] .calendar-shell,
+html[data-theme='pink'] .calendar-group-filter > .advanced-content,
+html[data-theme='pink'] .agenda-item {
+	border-color: #f0d2e0;
+	color: #201318;
+	background: #ffffff;
+}
+html[data-theme='pink'] .calendar-period {
+	color: #4a2b37;
+}
+html[data-theme='pink'] .calendar-period-navigation .icon-button {
+	border-color: #f0d2e0;
+	color: #6d3a51;
+}
+html[data-theme='pink'] .axis {
+	stroke: #f0d2e0;
+}
+html[data-theme='pink'] .axis-label {
+	fill: #7e4d61;
+}
