@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { getPersonalAccount, savePersonalAccount, unlinkPersonalAccount } from '$lib/api/admin';
 	import { frontendError } from '$lib/api/client';
+	import { checkPersonalAccountEgg, restoreTheme } from '$lib/easter-eggs';
 	import * as m from '$lib/paraglide/messages';
 
 	let account = $state('');
@@ -9,6 +10,7 @@
 	let saving = $state(false);
 
 	onMount(() => {
+		restoreTheme();
 		void (async () => {
 			try {
 				account = (await getPersonalAccount()) ?? '';
@@ -18,6 +20,11 @@
 				loading = false;
 			}
 		})();
+	});
+
+	// Easter egg: the magic word switches the theme instead of being saved as an account.
+	$effect(() => {
+		if (checkPersonalAccountEgg(account)) account = '';
 	});
 
 	function normalizeAccount(): void {
