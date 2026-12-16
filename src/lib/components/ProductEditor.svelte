@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
+	import { inventoryGroupKey } from '$lib/active-group';
 	import { resolve } from '$app/paths';
 	import {
 		deleteProduct,
@@ -319,7 +320,7 @@
 			productTags = tags;
 			const defaultGroup =
 				groupId ||
-				resolveActiveGroup('products', groupTree, me.admin_group_ids) ||
+				resolveActiveGroup(inventoryGroupKey, groupTree, me.admin_group_ids) ||
 				administrableGroups(groupTree, me.admin_group_ids)[0]?.id ||
 				'';
 			form = emptyProduct(targets[0]?.id ?? '', linkedActivityId || undefined, defaultGroup);
