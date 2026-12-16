@@ -92,6 +92,17 @@ a {
 .toolbar.between {
 	justify-content: space-between;
 }
+/* Only the pages that show the active group picker (products, stock) line their header actions up
+   with the bottom of the picker's select, with the picker at the right edge. */
+.page-header.with-group-picker .toolbar {
+	align-items: flex-end;
+}
+.page-header.with-group-picker .toolbar .active-group-picker {
+	margin-left: auto;
+}
+.page-header.with-group-picker .toolbar .active-group-picker > span {
+	text-align: right;
+}
 .stack {
 	display: grid;
 	gap: 18px;

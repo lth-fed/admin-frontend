@@ -240,18 +240,12 @@
 
 <svelte:head><title>{m.stock()} · {m.app_name()}</title></svelte:head>
 
-<header class="page-header">
+<header class="page-header with-group-picker">
 	<div>
 		<p class="eyebrow">{m.nav_stock()}</p>
 		<h1>{group ? localize(group.name, group.path) : m.stock()}</h1>
 	</div>
 	<div class="toolbar">
-		<ActiveGroupPicker
-			pageKey="stock"
-			{groups}
-			{adminGroupIds}
-			value={groupId}
-			onchange={selectGroup} />
 		{#if tracking}
 			<button
 				class="button-link secondary"
@@ -268,6 +262,12 @@
 				{m.new_stock_transaction()}
 			</a>
 		{/if}
+		<ActiveGroupPicker
+			pageKey="stock"
+			{groups}
+			{adminGroupIds}
+			value={groupId}
+			onchange={selectGroup} />
 	</div>
 </header>
 

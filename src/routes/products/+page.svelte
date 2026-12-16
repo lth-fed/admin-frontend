@@ -118,23 +118,23 @@
 
 <svelte:head><title>{m.products()} · {m.app_name()}</title></svelte:head>
 
-<header class="page-header">
+<header class="page-header with-group-picker">
 	<div>
 		<p class="eyebrow">{m.nav_products()}</p>
 		<h1>{group ? localize(group.name, group.path) : m.products_title()}</h1>
 		<p class="muted">{m.products_description()}</p>
 	</div>
 	<div class="toolbar">
+		<a class="button-link" href="{resolve('/products/new')}?group={groupId}">
+			<Plus size={17} />
+			{m.new_product()}
+		</a>
 		<ActiveGroupPicker
 			pageKey="products"
 			{groups}
 			{adminGroupIds}
 			value={groupId}
 			onchange={selectGroup} />
-		<a class="button-link" href="{resolve('/products/new')}?group={groupId}">
-			<Plus size={17} />
-			{m.new_product()}
-		</a>
 	</div>
 </header>
 
