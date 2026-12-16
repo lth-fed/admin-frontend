@@ -3,7 +3,12 @@
 	import { getMe, listActivities, listGroupProducts, listGroupTree } from '$lib/api/admin';
 	import { frontendError } from '$lib/api/client';
 	import type { AdminProduct, BriefActivity, Group } from '$lib/api/types';
-	import { administrableGroups, rememberActiveGroup, resolveActiveGroup } from '$lib/active-group';
+	import {
+		administrableGroups,
+		inventoryGroupKey,
+		rememberActiveGroup,
+		resolveActiveGroup
+	} from '$lib/active-group';
 	import ActiveGroupPicker from '$lib/components/ActiveGroupPicker.svelte';
 	import ExportPdf from '$lib/components/ExportPdf.svelte';
 	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
@@ -130,7 +135,7 @@
 			{m.new_product()}
 		</a>
 		<ActiveGroupPicker
-			pageKey="products"
+			pageKey={inventoryGroupKey}
 			{groups}
 			{adminGroupIds}
 			value={groupId}

@@ -73,9 +73,10 @@ written to files in their project.
 
 - Admin pages can remember an "active group" per page with `ActiveGroupPicker` +
   `src/lib/active-group.ts` (`fed-admin:active-group:<pageKey>` in localStorage; default = first
-  directly-administered group by path). `/products` uses `pageKey="products"` and lists only the
-  group's products (visibility products hidden) via `/admin/groups/{id}/products`; the sidebar has a
-  Products entry.
+  directly-administered group by path). `/products` and `/stock` both pass
+  `pageKey={inventoryGroupKey}` (`'inventory'`), so the two pages share one remembered group;
+  `/products` lists only that group's products (visibility products hidden) via
+  `/admin/groups/{id}/products`; the sidebar has a Products entry.
 - Stock is shown for one group at a time: `/stock` is the group view (picker in the header, enable
   tracking inline), `/stock/[groupId]` only remembers the group and redirects to `/stock`. Movement
   editors stay under `/stock/[groupId]/movements/...`.

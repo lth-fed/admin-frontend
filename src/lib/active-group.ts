@@ -3,6 +3,9 @@ import type { Group } from './api/types';
 /** Remembered group per admin page (e.g. `products`, `stock`, `activities`). */
 const storagePrefix = 'fed-admin:active-group:';
 
+/** Products and stock share one remembered group, so picking a group on one page applies to both. */
+export const inventoryGroupKey = 'inventory';
+
 /** Groups the caller directly administers, ordered by path. */
 export function administrableGroups(groups: Group[], adminGroupIds: string[]): Group[] {
 	return groups
