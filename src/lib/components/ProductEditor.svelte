@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
+	import { inventoryGroupKey, storedActiveGroup } from '$lib/active-group';
 	import { resolve } from '$app/paths';
 	import {
 		deleteProduct,
@@ -229,7 +230,7 @@
 			groups = groupTree;
 			salesTargets = targets;
 			productTags = tags;
-			form = emptyProduct(targets[0]?.id ?? '', linkedActivityId || undefined);
+			form = emptyProduct(defaultSalesTargetId(targets), linkedActivityId || undefined);
 			original = null;
 			let effectiveActivityId = linkedActivityId;
 			let copiedSource: AdminProduct | null = null;
@@ -285,6 +286,13 @@
 		} finally {
 			loading = false;
 		}
+	}
+
+	/** New products belong to the group picked on /products and /stock, when it has a sales target. */
+	function defaultSalesTargetId(targets: AdminSalesTarget[]): string {
+		const stored = storedActiveGroup(inventoryGroupKey);
+		const match = targets.find((target) => target.group_id === stored);
+		return match?.id ?? targets[0]?.id ?? '';
 	}
 
 	function update(change: Partial<PutProduct>): void {
