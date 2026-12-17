@@ -77,7 +77,13 @@
 	function chooseView(view: 'full' | 'simplified'): void {
 		viewChoice = view;
 		rememberProductView(view);
-		update({ ui_specialization: view === 'simplified' ? 'alcohol' : '' });
+		// The stored specialisation follows the chosen view, so reopening the product keeps it.
+		const change: Partial<PutProduct> = {
+			ui_specialization: view === 'simplified' ? 'alcohol' : ''
+		};
+		// Alcohol products are normally always available; the full view keeps its counted default.
+		if (!isTicket) change.sales_stock = view === 'simplified' ? INFINITE_STOCK : 0;
+		update(change);
 	}
 	let loading = $state(true);
 	let saving = $state(false);
@@ -406,9 +412,12 @@
 				// Existing products reload the view saved in `ui_specialization`.
 				viewChoice = form.ui_specialization === 'alcohol' ? 'simplified' : 'full';
 			} else {
+				// A new product created in the alcohol view records the choice and defaults to
+				// unlimited stock, since alcohol products are normally always available.
 				form = {
 					...form,
-					ui_specialization: viewChoice === 'simplified' ? 'alcohol' : ''
+					ui_specialization: viewChoice === 'simplified' ? 'alcohol' : '',
+					...(viewChoice === 'simplified' ? { sales_stock: INFINITE_STOCK } : {})
 				};
 			}
 			transferCustomized = !sameGroups(form.transfer_group_ids, baseGroups);
