@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import {
 		deleteProduct,
+		getMe,
 		getProduct,
 		listActivities,
 		unlinkActivityItem,
@@ -28,8 +29,10 @@
 	} from '$lib/api/types';
 	import DateTimePicker from '$lib/components/DateTimePicker.svelte';
 	import GroupTreePicker from '$lib/components/GroupTreePicker.svelte';
+	import HelpTip from '$lib/components/HelpTip.svelte';
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
 	import MoneyInput from '$lib/components/MoneyInput.svelte';
+	import { administrableGroups, resolveActiveGroup } from '$lib/active-group';
 	import { copiedLocalizedTitle, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import { uploadImage } from '$lib/image';
 	import * as m from '$lib/paraglide/messages';
@@ -37,6 +40,7 @@
 	import { createDietaryPreferencesAddon } from '$lib/ticket-presets';
 	import {
 		defaultTransferGroups,
+		hasTransferWindow,
 		sameGroups,
 		TRANSFER_START,
 		TRANSFER_STOP
@@ -50,6 +54,8 @@
 		activityId,
 		/** Existing product to prefill a new one from. */
 		copyId = null,
+		/** Managing group preselected on the products page (used for new products only). */
+		groupId = '',
 		/** The activity's placeholder product (`activity_visibility`) becomes a real ticket on save. */
 		convertToTicket = false
 	}: {
@@ -57,6 +63,7 @@
 		activityId: string;
 		copyId?: string | null;
 		convertToTicket?: boolean;
+		groupId?: string;
 	} = $props();
 
 	let loading = $state(true);
@@ -79,6 +86,14 @@
 	let transferCustomized = $state(false);
 	// The activity's base ticket (open to everyone who can see the activity); other kinds are reserved.
 	let isBaseTicket = $state(false);
+	/** Items default to no sales window (always on sale); editable with a toggle. */
+	let setSalesWindow = $state(false);
+	/** The base ticket must be given an explicit sales start before its first save. */
+	let salesStartChosen = $state(true);
+	let abvDraft = $state('');
+	let abvFocused = $state(false);
+	let abvInvalid = $state(false);
+	const OPEN_END = '3000-01-01T00:00:00.000Z';
 
 	const isTicket = $derived(form.kind === 'ticket');
 	/** `i32::MAX` — anything above 1e9 means "unlimited stock". Tickets always sell a fixed count. */
@@ -88,6 +103,8 @@
 	const transfersEnabled = $derived(
 		new Date(form.resale_stop).getTime() > new Date(form.resale_start).getTime()
 	);
+	/** Ticket transfers default to an unrestricted window, hidden behind a toggle. */
+	const transferWindowLimited = $derived(hasTransferWindow(form.resale_start, form.resale_stop));
 	const managedStock = $derived(form.sales_stock !== undefined);
 	const salesStartLocked = $derived(Boolean(original?.tickets_been_released));
 	const salesTargetOptions = $derived(
@@ -95,9 +112,6 @@
 			id: target.id,
 			label: `${target.group_path} · ${localize(target.group_name, '')}`
 		}))
-	);
-	const ownerGroupId = $derived(
-		salesTargets.find((target) => target.id === form.sales_target_id)?.group_id ?? ''
 	);
 	const duplicateInternalIds = $derived.by(() => {
 		const internalId = form.store_internal_id?.trim();
@@ -107,11 +121,14 @@
 		);
 	});
 	$effect(() => {
-		const group = ownerGroupId;
+		const group = form.group_id;
 		if (!group) return;
 		listGroupProducts(group)
 			.then((list) => (groupProducts = list))
 			.catch(() => (groupProducts = []));
+	});
+	$effect(() => {
+		if (!abvFocused) abvDraft = formatAbv(form.store_alcohol_by_volume);
 	});
 	const sortedAddons = $derived(sortByLocalizedName(availableAddons, (addon) => addon.name));
 	/** The product's price is split over product tags on its base-price add-on. */
@@ -171,6 +188,37 @@
 		update({ bookkeeping_tag_ids: tagIds, bookkeeping_prices: prices });
 	}
 
+	function formatAbv(ppm: number | undefined): string {
+		if (ppm === undefined) return '';
+		return String(ppm / 10_000);
+	}
+
+	function parseAbv(input: string): number | undefined | null {
+		const trimmed = input.trim().replaceAll(' ', '');
+		if (!trimmed) return undefined;
+		if (!/^\d+(?:[.,]\d*)?$|^[.,]\d+$/.test(trimmed)) return null;
+		const value = Number(trimmed.replace(',', '.'));
+		if (!Number.isFinite(value) || value < 0) return null;
+		return Math.round(value * 10_000);
+	}
+
+	function changeAbv(event: Event): void {
+		const input = event.currentTarget as HTMLInputElement;
+		abvDraft = input.value;
+		const ppm = parseAbv(abvDraft);
+		abvInvalid = ppm === null;
+		if (ppm === null) return;
+		update({ store_alcohol_by_volume: ppm });
+	}
+
+	function blurAbv(): void {
+		abvFocused = false;
+		const ppm = parseAbv(abvDraft);
+		if (ppm === null) return;
+		abvInvalid = false;
+		abvDraft = formatAbv(ppm ?? form.store_alcohol_by_volume);
+	}
+
 	function setPrice(price: number): void {
 		// A single tag always carries the whole price; a split is left alone.
 		if (form.bookkeeping_prices.length > 1) {
@@ -183,7 +231,7 @@
 			update({ price });
 			return;
 		}
-		setBookkeeping([tagId], [price]);
+		update({ price, bookkeeping_tag_ids: [tagId], bookkeeping_prices: [price] });
 	}
 
 	/** Bookkeeping tags whose name mentions tickets, longest first. */
@@ -196,11 +244,46 @@
 	}
 
 	function setTransfers(enabled: boolean): void {
-		update(
-			enabled
-				? { resale_start: TRANSFER_START, resale_stop: TRANSFER_STOP }
-				: { resale_start: TRANSFER_START, resale_stop: TRANSFER_START }
-		);
+		if (!enabled) {
+			update({ resale_start: TRANSFER_START, resale_stop: TRANSFER_START });
+			return;
+		}
+		const start = new Date();
+		const stop = new Date(start.getTime() + 365 * 86_400_000);
+		const change: Partial<PutProduct> = isTicket
+			? { resale_start: TRANSFER_START, resale_stop: TRANSFER_STOP }
+			: { resale_start: start.toISOString(), resale_stop: stop.toISOString() };
+		if (isTicket && form.transfer_group_ids.length === 0 && baseGroups.length > 0) {
+			change.transfer_group_ids = defaultTransferGroups(baseGroups);
+			transferCustomized = false;
+		}
+		update(change);
+	}
+
+	function setTransferWindowLimited(limited: boolean): void {
+		if (!limited) {
+			update({ resale_start: TRANSFER_START, resale_stop: TRANSFER_STOP });
+			return;
+		}
+		const start = new Date();
+		const stop = new Date(start.getTime() + 30 * 86_400_000);
+		update({ resale_start: start.toISOString(), resale_stop: stop.toISOString() });
+	}
+
+	function endSalesNow(): void {
+		update({ sales_stop: new Date().toISOString() });
+	}
+
+	function setSalesWindowEnabled(enabled: boolean): void {
+		setSalesWindow = enabled;
+		if (enabled) {
+			const start = new Date();
+			const stop = new Date(start.getTime() + 365 * 86_400_000);
+			update({ sales_start: start.toISOString(), sales_stop: stop.toISOString() });
+		} else {
+			const start = new Date(0);
+			update({ sales_start: start.toISOString(), sales_stop: OPEN_END });
+		}
 	}
 
 	function serialize(): string {
@@ -215,18 +298,26 @@
 		loading = true;
 		error = null;
 		try {
-			const [groupTree, targets, tags, briefs] = await Promise.all([
+			const [groupTree, targets, tags, briefs, me] = await Promise.all([
 				listGroupTree(),
 				listSalesTargets(),
 				listProductTags(),
-				listActivities()
+				listActivities(),
+				getMe()
 			]);
 			activityTitles = briefs;
 			groups = groupTree;
 			salesTargets = targets;
 			productTags = tags;
-			form = emptyProduct(targets[0]?.id ?? '', linkedActivityId || undefined);
+			const defaultGroup =
+				groupId ||
+				resolveActiveGroup('products', groupTree, me.admin_group_ids) ||
+				administrableGroups(groupTree, me.admin_group_ids)[0]?.id ||
+				'';
+			form = emptyProduct(targets[0]?.id ?? '', linkedActivityId || undefined, defaultGroup);
 			original = null;
+			salesStartChosen = true;
+			setSalesWindow = false;
 			let effectiveActivityId = linkedActivityId;
 			let copiedSource: AdminProduct | null = null;
 			if (copiedProductId) {
@@ -235,11 +326,30 @@
 				copiedSource = await getProduct(copiedProductId);
 				effectiveActivityId = copiedSource.activity_ids[0] ?? '';
 				form = { ...productBody(copiedSource, []), name: copiedLocalizedTitle(copiedSource.name) };
+				if (form.kind === 'normal') setSalesWindow = form.sales_stop < OPEN_END;
 			} else if (productId) {
 				const product = await getProduct(productId);
 				original = product;
 				effectiveActivityId = product.activity_ids[0] ?? '';
 				form = productBody(product, []);
+				if (form.kind === 'normal') setSalesWindow = form.sales_stop < OPEN_END;
+			} else {
+				// New items are always on sale unless a window is turned on.
+				if (form.kind === 'normal') {
+					form = {
+						...form,
+						sales_start: new Date(0).toISOString(),
+						sales_stop: OPEN_END,
+						resale_start: new Date().toISOString(),
+						resale_stop: new Date().toISOString()
+					};
+				} else {
+					form = {
+						...form,
+						resale_start: TRANSFER_START,
+						resale_stop: TRANSFER_STOP
+					};
+				}
 			}
 			baseGroups = [];
 			addonActivityId = effectiveActivityId;
@@ -257,12 +367,19 @@
 					form = productBody(original, linkedAddons(original, addons));
 					if (convertToTicket && original.kind === 'activityvisibility') {
 						form = { ...form, kind: 'ticket', max_uses: 1, stock_unit: 'st' };
+						if (isBaseTicket) salesStartChosen = false;
 					}
 				} else if (copiedSource) form.addons = linkedAddons(copiedSource, addons);
 				else {
 					form.sales_target_id = base?.sales_target_id ?? form.sales_target_id;
+					form.group_id = activity.sales_target_group_id;
 					form.tickets_guaranteed = !isBaseTicket;
 					form.transfer_group_ids = defaultTransferGroups(baseGroups);
+					// Ticket sales end two days before the activity starts by default.
+					const defaultStop = new Date(new Date(activity.time_start).getTime() - 2 * 86_400_000);
+					if (defaultStop.getTime() > new Date(form.sales_start).getTime()) {
+						form.sales_stop = defaultStop.toISOString();
+					}
 				}
 			} else {
 				availableAddons = productId ? await listAddons({ productId }) : [];
@@ -327,8 +444,11 @@
 	function validate(): string | null {
 		if (!form.name.sv.trim() || !form.name.en.trim()) return m.required_fields();
 		if (!Number.isSafeInteger(form.price) || form.price < 0) return m.money_input_invalid();
+		if (!form.group_id) return m.required_fields();
 		if (!form.sales_target_id) return m.required_fields();
 		if (!bookkeepingValid) return m.addon_bookkeeping_invalid();
+		if (isTicket && isBaseTicket && !salesStartChosen) return m.ticket_sales_start_required();
+		if (abvInvalid) return m.abv_invalid();
 		if (new Date(form.sales_stop) <= new Date(form.sales_start)) return m.ticket_dates_order();
 		if (transfersEnabled && new Date(form.resale_stop) <= new Date(form.resale_start)) {
 			return m.ticket_dates_order();
@@ -511,42 +631,77 @@
 		</section>
 
 		<section class="card card-pad stack">
-			<h2>{m.sales_window()}</h2>
-			<div class="date-range">
-				<DateTimePicker
-					label={m.available_from()}
-					value={form.sales_start}
-					disabled={salesStartLocked}
-					onchange={(sales_start) => update({ sales_start })} />
-				<DateTimePicker
-					label={m.available_until()}
-					value={form.sales_stop}
-					error={new Date(form.sales_stop) <= new Date(form.sales_start)}
-					onchange={(sales_stop) => update({ sales_stop })} />
-			</div>
-			{#if salesStartLocked}<p class="muted">{m.sales_start_locked()}</p>{/if}
+			{#if isTicket}
+				<h2>{m.sales_window()}</h2>
+			{:else}
+				<label class="switch-field">
+					<Switch value={setSalesWindow} onchange={({ value }) => setSalesWindowEnabled(value)} />
+					<span>{m.sales_window_toggle()}</span>
+				</label>
+			{/if}
+			{#if isTicket || setSalesWindow}
+				{#if !isTicket}<h2>{m.sales_window()}</h2>{/if}
+				<div class="date-range">
+					<DateTimePicker
+						label={m.available_from()}
+						value={form.sales_start}
+						disabled={salesStartLocked}
+						error={isTicket && isBaseTicket && !salesStartChosen}
+						onchange={(sales_start) => {
+							salesStartChosen = true;
+							update({ sales_start });
+						}} />
+					<DateTimePicker
+						label={m.available_until()}
+						value={form.sales_stop}
+						error={new Date(form.sales_stop) <= new Date(form.sales_start)}
+						onchange={(sales_stop) => update({ sales_stop })} />
+				</div>
+				{#if isTicket && isBaseTicket && !salesStartChosen}
+					<p class="field-warning" role="alert">{m.ticket_sales_start_required()}</p>
+				{/if}
+				{#if salesStartLocked}<p class="muted">{m.sales_start_locked()}</p>{/if}
+				{#if id && !isTicket}
+					<div>
+						<button
+							class="button-link secondary"
+							type="button"
+							disabled={saving}
+							onclick={endSalesNow}>{m.end_sales_now()}</button>
+					</div>
+				{/if}
+			{/if}
 		</section>
 
 		<section class="card card-pad stack">
 			<h2>{m.transfer_settings()}</h2>
-			{#if isTicket}
-				<label class="switch-field">
-					<Switch value={transfersEnabled} onchange={({ value }) => setTransfers(value)} />
-					<span>{m.allow_transfers()}</span>
-				</label>
-			{/if}
+			<label class="switch-field">
+				<Switch value={transfersEnabled} onchange={({ value }) => setTransfers(value)} />
+				<span>{m.allow_transfers()}</span>
+			</label>
+			<p class="muted">{m.allow_transfers_help()}</p>
 			{#if transfersEnabled}
-				<div class="date-range">
-					<DateTimePicker
-						label={m.transfer_from()}
-						value={form.resale_start}
-						onchange={(resale_start) => update({ resale_start })} />
-					<DateTimePicker
-						label={m.transfer_until()}
-						value={form.resale_stop}
-						error={new Date(form.resale_stop) <= new Date(form.resale_start)}
-						onchange={(resale_stop) => update({ resale_stop })} />
-				</div>
+				{#if isTicket}
+					<label class="switch-field">
+						<Switch
+							value={transferWindowLimited}
+							onchange={({ value }) => setTransferWindowLimited(value)} />
+						<span>{m.limit_transfer_window()}</span>
+					</label>
+				{/if}
+				{#if !isTicket || transferWindowLimited}
+					<div class="date-range">
+						<DateTimePicker
+							label={m.transfer_from()}
+							value={form.resale_start}
+							onchange={(resale_start) => update({ resale_start })} />
+						<DateTimePicker
+							label={m.transfer_until()}
+							value={form.resale_stop}
+							error={new Date(form.resale_stop) <= new Date(form.resale_start)}
+							onchange={(resale_stop) => update({ resale_stop })} />
+					</div>
+				{/if}
 				{#if !isTicket}
 					<GroupTreePicker
 						title={m.transfer_groups()}
@@ -588,6 +743,7 @@
 		<section class="card card-pad stack">
 			<h2>{m.stock()}</h2>
 			{#if isTicket}<p class="muted">{m.ticket_settings_stock_help()}</p>{/if}
+			{#if !isTicket}<p class="muted">{m.stock_real_manage_hint()}</p>{/if}
 			{#if !isTicket}
 				<label class="switch-field">
 					<Switch
@@ -607,14 +763,13 @@
 				<small class="muted">{m.stock_infinite_help()}</small>
 			{/if}
 			<div class="grid-2">
-				{#if managedStock || isTicket}
+				{#if (managedStock || isTicket) && !infiniteStock}
 					<label class="field"
 						><span
 							>{m.stock_available_units({ unit: isTicket ? 'st' : form.stock_unit || 'st' })}</span>
 						<input
 							type="number"
 							min="0"
-							disabled={infiniteStock}
 							value={form.sales_stock ?? 0}
 							oninput={(event) =>
 								update({ sales_stock: event.currentTarget.valueAsNumber })} /></label>
@@ -631,15 +786,36 @@
 						suffix={m.currency_per_unit({ unit: form.stock_unit || 'st' })}
 						value={form.stock_price}
 						onchange={(stock_price) => update({ stock_price: stock_price ?? 0 })} />
-					<label class="field"
-						><span>{m.max_uses()}</span>
-						<input type="number" min="1" bind:value={form.max_uses} /></label>
+					<HelpTip text={m.max_uses_help()}>
+						<label class="field"
+							><span>{m.max_uses()}</span>
+							<input type="number" min="1" bind:value={form.max_uses} /></label>
+					</HelpTip>
 				{/if}
 			</div>
 		</section>
 
 		<section class="card card-pad stack">
 			<h2>{isTicket ? m.store_physical_sales() : m.store_and_bookkeeping()}</h2>
+			<div class="switch-group">
+				<label class="switch-field">
+					<Switch
+						value={form.store_general_sales}
+						onchange={({ value }) => update({ store_general_sales: value })} />
+					<span>{isTicket ? m.store_physical_sales() : m.store_general_sales()}</span>
+				</label>
+				{#if !isTicket}
+					<label class="switch-field">
+						<Switch
+							value={form.store_online_self_serve}
+							onchange={({ value }) => update({ store_online_self_serve: value })} />
+						<span>{m.store_online_self_serve()}</span>
+					</label>
+				{/if}
+			</div>
+			{#if !isTicket}
+				<p class="muted">{m.stock_sales_activity_only_note()}</p>
+			{/if}
 			<div class="toolbar between">
 				<div>
 					<h3 class="section-title">{m.bookkeeping()}</h3>
@@ -648,20 +824,18 @@
 						{m.bookkeeping_total({ total: kronor(bookkeepingTotal), price: kronor(form.price) })}
 					</p>
 				</div>
-				{#if isTicket || form.bookkeeping_tag_ids.length === 0}
-					<button
-						type="button"
-						class="button-link secondary"
-						disabled={saving || productTags.length === 0}
-						onclick={() =>
-							setBookkeeping(
-								[
-									...form.bookkeeping_tag_ids,
-									form.bookkeeping_tag_ids[0] ?? defaultBookkeepingTag(productTags)
-								],
-								[...form.bookkeeping_prices, 0]
-							)}><Plus size={16} />{m.add_bookkeeping_category()}</button>
-				{/if}
+				<button
+					type="button"
+					class="button-link secondary"
+					disabled={saving || productTags.length === 0}
+					onclick={() =>
+						setBookkeeping(
+							[
+								...form.bookkeeping_tag_ids,
+								form.bookkeeping_tag_ids[0] ?? defaultBookkeepingTag(productTags)
+							],
+							[...form.bookkeeping_prices, 0]
+						)}><Plus size={16} />{m.add_bookkeeping_category()}</button>
 			</div>
 			{#if !bookkeepingValid}<p class="muted">{m.addon_bookkeeping_invalid()}</p>{/if}
 			{#each form.bookkeeping_tag_ids as tagId, index (index)}
@@ -684,7 +858,7 @@
 									i === index ? (price ?? Number.NaN) : item
 								)
 							)} />
-					{#if isTicket && form.bookkeeping_tag_ids.length > 1}
+					{#if form.bookkeeping_tag_ids.length > 1}
 						<button
 							type="button"
 							class="icon-button danger-button"
@@ -698,22 +872,6 @@
 					{/if}
 				</div>
 			{/each}
-			<div class="switch-group">
-				<label class="switch-field">
-					<Switch
-						value={form.store_general_sales}
-						onchange={({ value }) => update({ store_general_sales: value })} />
-					<span>{isTicket ? m.store_physical_sales() : m.store_general_sales()}</span>
-				</label>
-				{#if !isTicket}
-					<label class="switch-field">
-						<Switch
-							value={form.store_online_self_serve}
-							onchange={({ value }) => update({ store_online_self_serve: value })} />
-						<span>{m.store_online_self_serve()}</span>
-					</label>
-				{/if}
-			</div>
 			{#if !isTicket}<div class="grid-2">
 					<label class="field"
 						><span>{m.store_internal_id()}</span>
@@ -726,9 +884,16 @@
 										.join(', ')
 								})}</small>
 						{/if}</label>
-					<label class="field"
+					<label class="field" class:field-error={abvInvalid}
 						><span>{m.store_alcohol_by_volume()}</span>
-						<input type="number" min="0" bind:value={form.store_alcohol_by_volume} /></label>
+						<input
+							type="text"
+							inputmode="decimal"
+							value={abvDraft}
+							onfocus={() => (abvFocused = true)}
+							oninput={changeAbv}
+							onblur={blurAbv} />
+						{#if abvInvalid}<small class="money-error">{m.abv_invalid()}</small>{/if}</label>
 				</div>{/if}
 		</section>
 
@@ -745,6 +910,7 @@
 					<span>{m.tickets_require_other()}</span>
 				</label>
 				<small class="muted">{m.tickets_require_other_help()}</small>
+				<p class="muted">{m.ticket_per_user_in_activity()}</p>
 			</section>
 		{/if}
 
@@ -758,6 +924,7 @@
 					error={invalidField === m.allowed_groups()}
 					onchange={(allowed_group_ids) => update({ allowed_group_ids })} />
 				<p class="muted">{m.allowed_groups_help()}</p>
+				{#if isTicket}<p class="muted">{m.tickets_group_vs_invites_help()}</p>{/if}
 			{:else}
 				<p class="muted">{m.allowed_groups_self_serve_help()}</p>
 			{/if}

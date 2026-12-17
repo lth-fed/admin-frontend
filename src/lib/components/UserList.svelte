@@ -21,6 +21,7 @@
 		allowEmailInvite = false,
 		allowLuId = false,
 		readonly = false,
+		showAdd = true,
 		addLabel = m.user_id(),
 		addText = m.add(),
 		removeText = m.remove(),
@@ -38,6 +39,8 @@
 		allowLuId?: boolean;
 		/** Shows the list without the add form or remove buttons. */
 		readonly?: boolean;
+		/** Hide only the add form while keeping the remove buttons. */
+		showAdd?: boolean;
 		addLabel?: string;
 		addText?: string;
 		removeText?: string;
@@ -112,7 +115,7 @@
 		{title}
 		{#if count !== undefined}<span class="pill">{count}</span>{/if}
 	</h3>
-	{#if !readonly}<div class="toolbar" oninput={captureQuery}>
+	{#if showAdd && !readonly}<div class="toolbar" oninput={captureQuery}>
 			<label class="field" style="flex: 1" use:noAutofill>
 				<span>{addLabel}</span>
 				<UserCombo bind:value options={comboOptions} clear>

@@ -23,6 +23,7 @@
 	});
 	let error = $state<string | null>(null);
 	let busy = $state(false);
+	let editing = $state<{ kind: TagKind; id: string; title: Localized } | null>(null);
 
 	$effect(() => {
 		const id = groupId;
@@ -58,6 +59,25 @@
 		}
 	}
 
+	function startRename(kind: TagKind, tag: AdminTag): void {
+		editing = { kind, id: tag.id, title: { ...tag.title } };
+	}
+
+	async function rename(): Promise<void> {
+		if (!editing || !editing.title.sv.trim() || !editing.title.en.trim()) return;
+		busy = true;
+		try {
+			await saveTag(editing.kind, editing.id, { creator_id: groupId, title: editing.title });
+			editing = null;
+			await load(groupId);
+			toasts.show('success', m.backend_success());
+		} catch (cause) {
+			error = frontendError(cause);
+		} finally {
+			busy = false;
+		}
+	}
+
 	async function toggleHidden(kind: TagKind, tag: AdminTag): Promise<void> {
 		busy = true;
 		try {
@@ -84,16 +104,47 @@
 			{:else}
 				<ul class="stack">
 					{#each tags[kind] as tag (tag.id)}
-						<li class="row">
-							<span>{localize(tag.title, '')}</span>
-							{#if tag.hidden}<small class="muted">{m.group_tags_hidden()}</small>{/if}
-							<button
-								class="button-link"
-								type="button"
-								disabled={busy}
-								onclick={() => void toggleHidden(kind, tag)}>
-								{tag.hidden ? m.group_tags_show() : m.group_tags_hide()}
-							</button>
+						<li class="stack">
+							{#if editing?.kind === kind && editing.id === tag.id}
+								<LocalizedField
+									value={editing.title}
+									labelSv={m.name_sv()}
+									labelEn={m.name_en()}
+									onchange={(title) => {
+										if (editing) editing = { ...editing, title };
+									}} />
+								<div class="row">
+									<button
+										class="button-link"
+										type="button"
+										disabled={busy}
+										onclick={() => void rename()}>{m.save()}</button>
+									<button
+										class="button-link secondary"
+										type="button"
+										disabled={busy}
+										onclick={() => (editing = null)}>{m.cancel()}</button>
+								</div>
+							{:else}
+								<div class="row">
+									<span>{localize(tag.title, '')}</span>
+									{#if tag.hidden}<small class="muted">{m.group_tags_hidden()}</small>{/if}
+									<button
+										class="button-link"
+										type="button"
+										disabled={busy}
+										onclick={() => startRename(kind, tag)}>
+										{m.group_tags_rename()}
+									</button>
+									<button
+										class="button-link"
+										type="button"
+										disabled={busy}
+										onclick={() => void toggleHidden(kind, tag)}>
+										{tag.hidden ? m.group_tags_show() : m.group_tags_hide()}
+									</button>
+								</div>
+							{/if}
 						</li>
 					{/each}
 				</ul>

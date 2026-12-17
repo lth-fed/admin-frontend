@@ -102,6 +102,7 @@
 	<div>
 		<h2 class="section-title">{m.physical_sales_devices()}</h2>
 		<p class="muted">{m.physical_sales_device_help()}</p>
+		{#if groupId && !activityId}<p class="muted">{m.stock_sales_activity_only_note()}</p>{/if}
 	</div>
 	{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 	{#if canEdit}

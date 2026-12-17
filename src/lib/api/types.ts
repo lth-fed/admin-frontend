@@ -12,6 +12,9 @@ export type AdminProduct = components['schemas']['AdminProduct'] & {
 	/** The base-price add-on's split over product tags. Remove once regenerated. */
 	bookkeeping_tag_ids?: string[];
 	bookkeeping_prices?: number[];
+	/** Guaranteed invitees whose copy is still unreserved (included in `sales_stock`). */
+	unreserved_invites?: number;
+	invited_count?: number;
 };
 export type AdminProductKind = components['schemas']['AdminProductKind'];
 export type AdminSalesTarget = components['schemas']['AdminSalesTarget'];
@@ -24,6 +27,8 @@ export type PutProduct = Omit<
 	components['schemas']['PutProduct'],
 	'addon_ids' | 'bookkeeping_tag' | 'bookkeeping_price_categories'
 > & {
+	/** The group that manages this product (may be a subgroup of the sales target's group). */
+	group_id: string;
 	addons: AvailableAddon[];
 	/** Splits `price` over product tags on the base-price add-on. Remove once regenerated. */
 	bookkeeping_tag_ids: string[];

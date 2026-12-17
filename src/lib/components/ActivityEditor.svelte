@@ -129,7 +129,7 @@
 		['logistics', m.creation_step_logistics()],
 		['tickets', m.creation_step_tickets()],
 		['sales', m.creation_step_sales()],
-		['products', m.nav_products()]
+		['products', m.activity_tab_linking()]
 	]);
 	let form = $state<PutActivity>({
 		responsible_name: '',
@@ -169,11 +169,27 @@
 			(product) => product.name
 		)
 	);
+	const linkedQuestionnaires = $derived(
+		sortByLocalizedName(
+			detailedTicketKinds.filter((product) => product.kind === 'questionnaire'),
+			(product) => product.name
+		)
+	);
 	const unlinkedItems = $derived(
 		sortByLocalizedName(
 			availableItems.filter(
 				(product) =>
 					product.kind === 'normal' &&
+					!detailedTicketKinds.some((linked) => linked.id === product.id)
+			),
+			(product) => product.name
+		)
+	);
+	const unlinkedQuestionnaires = $derived(
+		sortByLocalizedName(
+			availableItems.filter(
+				(product) =>
+					product.kind === 'questionnaire' &&
 					!detailedTicketKinds.some((linked) => linked.id === product.id)
 			),
 			(product) => product.name
@@ -224,15 +240,21 @@
 	const ticketCapacity = $derived(
 		[baseTicketProduct, ...extraTicketKinds]
 			.filter((kind): kind is AdminProduct => !!kind && kind.sales_stock !== undefined)
-			.map((kind, index) => ({
-				id: kind.id,
-				name: localize(kind.name, '').trim() || kind.id,
-				remaining: kind.sales_stock ?? 0,
-				sold: soldTicketCounts.get(kind.id) ?? 0,
-				base: kind.id === baseTicketProduct?.id,
-				reservedFor: groupLabelList(kind.allowed_group_ids),
-				color: TICKET_KIND_COLORS[index % TICKET_KIND_COLORS.length]
-			}))
+			.map((kind, index) => {
+				const remaining = kind.sales_stock ?? 0;
+				const invited = Math.min(kind.unreserved_invites ?? 0, remaining);
+				return {
+					id: kind.id,
+					name: localize(kind.name, '').trim() || kind.id,
+					remaining,
+					publicRemaining: Math.max(remaining - invited, 0),
+					invited,
+					sold: soldTicketCounts.get(kind.id) ?? 0,
+					base: kind.id === baseTicketProduct?.id,
+					reservedFor: groupLabelList(kind.allowed_group_ids),
+					color: TICKET_KIND_COLORS[index % TICKET_KIND_COLORS.length]
+				};
+			})
 	);
 	const ticketCapacityTracked = $derived(
 		ticketCapacity.some((entry) => entry.remaining > 0 || entry.sold > 0) &&
@@ -360,6 +382,18 @@
 						).flat()
 					: [];
 				detailedTicketKinds = kinds;
+				if (mayEdit) {
+					await loadAllTicketBuyers();
+					if (!hasAnyInvites) {
+						inviteKindId =
+							sortByLocalizedName(
+								kinds.filter((product) => product.kind === 'ticket'),
+								(product) => product.name
+							)[0]?.id ?? 'all';
+					} else {
+						inviteKindId = 'all';
+					}
+				}
 				availableItems = mayEdit
 					? (
 							await Promise.all(me.admin_group_ids.map((groupId) => listGroupProducts(groupId)))
@@ -538,17 +572,35 @@
 		});
 	}
 
-	let inviteKindId = $state('');
-	let ticketBuyers = $state<TicketBuyer[]>([]);
+	let inviteKindId = $state('all');
+	let ticketBuyersByKind = $state<Record<string, TicketBuyer[]>>({});
 	const inviteKind = $derived(regularTicketKinds.find((kind) => kind.id === inviteKindId));
+	const ticketBuyers = $derived(
+		inviteKind && inviteKindId !== 'all' ? (ticketBuyersByKind[inviteKindId] ?? []) : []
+	);
+	const invitesByKind = $derived(
+		regularTicketKinds
+			.map((kind) => ({ kind, buyers: ticketBuyersByKind[kind.id] ?? [] }))
+			.filter((entry) => entry.buyers.length > 0)
+	);
+	const hasAnyInvites = $derived(invitesByKind.length > 0);
 
-	async function loadTicketBuyers(productId: string): Promise<void> {
-		if (!id || !productId) return;
-		ticketBuyers = await listTicketBuyers(id, productId);
+	async function loadAllTicketBuyers(): Promise<void> {
+		if (!id) return;
+		const entries = await Promise.all(
+			regularTicketKinds.map(async (kind) => {
+				const buyers = await listTicketBuyers(id!, kind.id);
+				return [kind.id, buyers] as const;
+			})
+		);
+		const next: Record<string, TicketBuyer[]> = {};
+		for (const [kindId, buyers] of entries) next[kindId] = buyers;
+		ticketBuyersByKind = next;
+		if (hasAnyInvites) inviteKindId = 'all';
 	}
 
 	function changeInvites(run: () => Promise<void>): Promise<void> {
-		return runAndReload(run, () => loadTicketBuyers(inviteKindId));
+		return runAndReload(run, loadAllTicketBuyers);
 	}
 
 	let externalName = $state('');
@@ -1092,11 +1144,19 @@
 												style:width="{((entry.sold / ticketCapacityTotal) * 100).toFixed(2)}%"
 											></span>
 										{/if}
-										{#if entry.remaining > 0}
+										{#if entry.publicRemaining > 0}
 											<span
 												class="capacity-segment"
 												style:background={entry.color}
-												style:width="{((entry.remaining / ticketCapacityTotal) * 100).toFixed(2)}%"
+												style:width="{((entry.publicRemaining / ticketCapacityTotal) * 100).toFixed(
+													2
+												)}%"></span>
+										{/if}
+										{#if entry.invited > 0}
+											<span
+												class="capacity-segment capacity-invited"
+												style:border-color={entry.color}
+												style:width="{((entry.invited / ticketCapacityTotal) * 100).toFixed(2)}%"
 											></span>
 										{/if}
 									{/each}
@@ -1112,6 +1172,10 @@
 													total: entry.remaining + entry.sold
 												})}</span>
 											<span class="muted">{m.ticket_sold_count({ count: entry.sold })}</span>
+											{#if entry.invited > 0}
+												<span class="muted"
+													>{m.ticket_capacity_invited({ count: entry.invited })}</span>
+											{/if}
 											{#if !entry.base}
 												<span class="muted"
 													>{m.ticket_reserved_for({ groups: entry.reservedFor })}</span>
@@ -1148,8 +1212,11 @@
 									type="button"
 									disabled={saving || extraTicketKinds.length === 0}
 									onclick={() => void releaseAllocatedTickets()}>{m.release_allocated()}</button>
-								<a class="button-link" href={resolve(`/products/new/?activity=${id}` as Pathname)}
-									><Plus size={17} /> {m.new_ticket()}</a>
+								<a
+									class="button-link"
+									href={resolve(
+										`/products/new/?activity=${id}&group=${form.sales_target_group_id}` as Pathname
+									)}><Plus size={17} /> {m.new_ticket()}</a>
 							{/if}
 						</div>
 					</div>
@@ -1180,18 +1247,38 @@
 					<section class="card card-pad stack">
 						<h2 class="section-title">{m.ticket_invites()}</h2>
 						<p class="muted">{m.ticket_invites_help()}</p>
+						<p class="muted">{m.ticket_invites_flow_help()}</p>
 						<label class="field">
 							<span>{m.ticket_invites_kind()}</span>
-							<select
-								bind:value={inviteKindId}
-								onchange={() => void loadTicketBuyers(inviteKindId)}>
-								<option value="">{m.choose()}</option>
+							<select bind:value={inviteKindId}>
+								{#if hasAnyInvites}<option value="all">{m.ticket_invites_all_kinds()}</option>{/if}
 								{#each regularTicketKinds as product (product.id)}
 									<option value={product.id}>{localize(product.name, '').trim()}</option>
 								{/each}
 							</select>
 						</label>
-						{#if inviteKind}
+						{#if inviteKindId === 'all'}
+							{#if invitesByKind.length === 0}
+								<p class="muted">{m.ticket_invites_none()}</p>
+							{:else}
+								{#each invitesByKind as { kind, buyers } (kind.id)}
+									<UserList
+										title={`${localize(kind.name, '').trim()} · ${m.ticket_invites()}`}
+										items={buyers.map((buyer) => ({
+											user_id: buyer.user_id,
+											name: buyer.name ?? undefined
+										}))}
+										suggestions={userSuggestions.filter(
+											(user) =>
+												!user.user_id.startsWith('email:') && !user.user_id.startsWith('api:')
+										)}
+										showAdd={false}
+										onadd={async () => {}}
+										onremove={(userId) =>
+											changeInvites(() => removeTicketBuyer(id!, kind.id, userId))} />
+								{/each}
+							{/if}
+						{:else if inviteKind}
 							<div class="stack">
 								<p class="muted">{m.ticket_invites_external_help()}</p>
 								<div class="grid-2">
@@ -1281,6 +1368,19 @@
 							disabledTitle={m.visibility_access_from_ticket_kind()}
 							onchange={persistVisibilityGroups} />
 					{/if}
+					<label class="field"
+						><span>{m.per_user_limit()}</span><small>{m.per_user_limit_help()}</small>
+						<Select
+							value={capacityPreset}
+							options={capacityOptions}
+							onchange={({ value }) => setCapacityPreset(String(value))} /></label>
+					{#if capacityPreset === 'multiple'}<label class="field"
+							><span>{m.per_user_limit_count()}</span><input
+								type="number"
+								min="2"
+								max={I32_MAX - 1}
+								bind:value={form.max_tickets_per_user} /></label
+						>{/if}
 				</section>
 				{#if regularTicketKinds.length > 0}
 					<section class="card card-pad stack">
@@ -1302,19 +1402,6 @@
 				{/if}
 				<section class="card card-pad stack">
 					<h2 class="section-title">{m.advanced()}</h2>
-					<label class="field"
-						><span>{m.per_user_limit()}</span><small>{m.per_user_limit_help()}</small>
-						<Select
-							value={capacityPreset}
-							options={capacityOptions}
-							onchange={({ value }) => setCapacityPreset(String(value))} /></label>
-					{#if capacityPreset === 'multiple'}<label class="field"
-							><span>{m.per_user_limit_count()}</span><input
-								type="number"
-								min="2"
-								max={I32_MAX - 1}
-								bind:value={form.max_tickets_per_user} /></label
-						>{/if}
 					<label class="switch-field" title={m.hide_other_admins_help()}
 						><Switch
 							value={form.is_hidden_for_other_admins}
@@ -1339,6 +1426,48 @@
 							</li>
 						{:else}<li class="empty-state">{m.empty()}</li>{/each}
 					</ul>
+				</section>
+				<section class="card card-pad stack">
+					<h2 class="section-title">{m.activity_linked_questionnaires()}</h2>
+					<ul class="list">
+						{#each linkedQuestionnaires as product (product.id)}
+							<li>
+								<div class="list-main">
+									<strong>{localize(product.name, '')}</strong>
+								</div>
+								<a
+									class="button-link secondary"
+									href={resolve('/questionnaires/[id]', { id: product.id })}>{m.edit()}</a>
+							</li>
+						{:else}<li class="empty-state">{m.empty()}</li>{/each}
+					</ul>
+					{#if canEdit}
+						{@const newQuestionnaireUrl = `${resolve('/questionnaires/new')}?group=${form.sales_target_group_id}`}
+						<div class="section-heading">
+							<h3 class="section-title">{m.activity_add_questionnaire()}</h3>
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
+							<a class="button-link secondary" href={newQuestionnaireUrl}>
+								<Plus size={16} />
+								{m.new_questionnaire()}
+							</a>
+						</div>
+						<ul class="list">
+							{#each unlinkedQuestionnaires as product (product.id)}
+								<li>
+									<div class="list-main">
+										<strong>{localize(product.name, '')}</strong><span
+											>{groups.find((group) => group.id === product.group_id)?.path ??
+												product.group_id}</span>
+									</div>
+									<button
+										class="button-link secondary"
+										type="button"
+										disabled={linkingItemId !== null}
+										onclick={() => void linkItem(product.id)}>{m.activity_add_item()}</button>
+								</li>
+							{:else}<li class="empty-state">{m.empty()}</li>{/each}
+						</ul>
+					{/if}
 				</section>
 				{#if canEdit && form.stock_group_id}
 					<section class="card card-pad stack">
@@ -1563,6 +1692,17 @@
 	.capacity-segment {
 		display: block;
 		height: 100%;
+	}
+	.capacity-invited {
+		box-sizing: border-box;
+		border: 1px dashed;
+		background: repeating-linear-gradient(
+			45deg,
+			rgb(255 255 255 / 8%),
+			rgb(255 255 255 / 8%) 4px,
+			transparent 4px,
+			transparent 8px
+		);
 	}
 	.capacity-legend {
 		display: grid;

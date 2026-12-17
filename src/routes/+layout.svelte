@@ -13,6 +13,7 @@
 	import {
 		Bell,
 		CalendarDays,
+		ClipboardList,
 		LogOut,
 		Menu,
 		Package,
@@ -183,6 +184,13 @@
 							onclick={() => (menuOpen = false)}>
 							<Ticket size={19} />
 							{m.nav_products()}
+						</a>
+						<a
+							class:active={page.url.pathname.startsWith('/questionnaires')}
+							href={resolve('/questionnaires')}
+							onclick={() => (menuOpen = false)}>
+							<ClipboardList size={19} />
+							{m.nav_questionnaires()}
 						</a>
 						<a
 							class:active={page.url.pathname.startsWith('/stock')}

@@ -1,11 +1,12 @@
 import type { AdminProduct, AvailableAddon, PutProduct } from './api/types';
 
 /** The backend treats a missing `sales_stock` as "not automatically managed". */
-export function emptyProduct(salesTargetId = '', activityId?: string): PutProduct {
+export function emptyProduct(salesTargetId = '', activityId?: string, groupId = ''): PutProduct {
 	const start = new Date();
 	const stop = new Date(Date.now() + 365 * 86_400_000);
 	return {
 		kind: activityId ? 'ticket' : 'normal',
+		group_id: groupId,
 		image_id: undefined,
 		sales_target_id: salesTargetId,
 		name: { sv: '', en: '' },
@@ -39,6 +40,7 @@ export function emptyProduct(salesTargetId = '', activityId?: string): PutProduc
 export function productBody(product: AdminProduct, addons: AvailableAddon[]): PutProduct {
 	return {
 		kind: product.kind,
+		group_id: product.group_id,
 		image_id: product.image_id,
 		sales_target_id: product.sales_target_id,
 		name: product.name,

@@ -2,16 +2,13 @@
 	import { resolve } from '$app/paths';
 	import { getMe, listActivities, listGroupProducts, listGroupTree } from '$lib/api/admin';
 	import { frontendError } from '$lib/api/client';
-	import type { AdminProduct, AdminProductKind, BriefActivity, Group } from '$lib/api/types';
+	import type { AdminProduct, BriefActivity, Group } from '$lib/api/types';
 	import { administrableGroups, rememberActiveGroup, resolveActiveGroup } from '$lib/active-group';
 	import ActiveGroupPicker from '$lib/components/ActiveGroupPicker.svelte';
 	import ExportPdf from '$lib/components/ExportPdf.svelte';
 	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
-	import { isVisibilityProduct } from '$lib/product';
 	import { ChevronRight, Plus } from '@lucide/svelte';
-
-	type KindFilter = 'all' | AdminProductKind;
 
 	let groups = $state<Group[]>([]);
 	let adminGroupIds = $state<string[]>([]);
@@ -21,8 +18,6 @@
 	let loadingProducts = $state(false);
 	let error = $state<string | null>(null);
 	let query = $state('');
-	// Items are what most admins come here for; tickets live on their activity.
-	let kindFilter = $state<KindFilter>('normal');
 	let exportProductId = $state('');
 	let exportActivityId = $state('');
 	// Activities the group's products are sold on; the export can be narrowed to one of them.
@@ -36,23 +31,11 @@
 
 	const group = $derived(groups.find((entry) => entry.id === groupId) ?? null);
 	const administrable = $derived(administrableGroups(groups, adminGroupIds));
-	const kindLabels: Record<AdminProductKind, () => string> = {
-		ticket: m.product_kind_ticket,
-		normal: m.product_kind_normal,
-		questionnaire: m.product_kind_questionnaire,
-		activityvisibility: m.product_kind_visibility
-	};
-	const kindFilters: { id: KindFilter; label: () => string }[] = [
-		{ id: 'all', label: m.product_filter_all },
-		{ id: 'ticket', label: m.product_kind_ticket },
-		{ id: 'normal', label: m.product_kind_normal },
-		{ id: 'questionnaire', label: m.product_kind_questionnaire }
-	];
 	const visibleProducts = $derived(
 		sortByLocalizedName(
-			products.filter((product) => !isVisibilityProduct(product)),
+			products.filter((product) => product.kind === 'normal'),
 			(product) => product.name
-		).filter((product) => kindFilter === 'all' || product.kind === kindFilter)
+		)
 	);
 
 	function matchesQuery(product: AdminProduct): boolean {
@@ -148,7 +131,7 @@
 			{adminGroupIds}
 			value={groupId}
 			onchange={selectGroup} />
-		<a class="button-link" href={resolve('/products/new')}>
+		<a class="button-link" href="{resolve('/products/new')}?group={groupId}">
 			<Plus size={17} />
 			{m.new_product()}
 		</a>
@@ -173,7 +156,7 @@
 					<span>{m.product_export_product()}</span>
 					<select bind:value={exportProductId}>
 						<option value="">{m.choose()}</option>
-						{#each products as product (product.id)}
+						{#each visibleProducts as product (product.id)}
 							<option value={product.id}>{localize(product.name, '')}</option>
 						{/each}
 					</select>
@@ -199,17 +182,6 @@
 		</section>
 
 		<div class="toolbar between product-filters">
-			<div class="filter-chips" role="group" aria-label={m.product_kind()}>
-				{#each kindFilters as filter (filter.id)}
-					<button
-						class="filter-chip"
-						class:active={kindFilter === filter.id}
-						type="button"
-						onclick={() => (kindFilter = filter.id)}>
-						{filter.label()}
-					</button>
-				{/each}
-			</div>
 			<label class="product-search">
 				<input
 					type="search"
@@ -231,7 +203,7 @@
 					{@const state = saleState(product)}
 					<a
 						class="card card-pad product-card"
-						href={resolve('/products/[id]', { id: product.id })}>
+						href="{resolve('/products/[id]', { id: product.id })}?group={groupId}">
 						{#if product.image_url}
 							<img
 								class="product-card-image"
@@ -241,7 +213,6 @@
 						{/if}
 						<div class="product-card-head">
 							<strong>{localize(product.name, m.empty_product())}</strong>
-							<span class="pill">{kindLabels[product.kind]()}</span>
 						</div>
 						<p class="product-card-description">
 							{localize(product.description, '').trim() || m.empty()}
