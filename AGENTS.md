@@ -69,9 +69,10 @@ written to files in their project.
   and the bookkeeping tag dropdown and hides everything else. In that view Details and Lager render
   side by side (`.simplified-form`; other sections span both columns). No behaviour is gated on it.
   The choice is remembered per browser via `src/lib/product-view.ts` (`fed-admin:product-view`);
-  only the initial value comes from storage, the picker owns it afterwards. A new product's owner
-  (`sales_target_id`) defaults to the sales target of the group remembered under `inventoryGroupKey`
-  (`defaultSalesTargetId`), falling back to the first sales target; activity/copy flows still win.
+  only the initial value comes from storage, the picker owns it afterwards. A new product's managing
+  group (`group_id`) comes from the `groupId` prop (`/products/new?group=`) or
+  `resolveActiveGroup(inventoryGroupKey, …)`; `sales_target_id` still defaults to the first sales
+  target, and activity/copy flows still win.
 
 - Admin pages can remember an "active group" per page with `ActiveGroupPicker` +
   `src/lib/active-group.ts` (`fed-admin:active-group:<pageKey>` in localStorage; default = first
