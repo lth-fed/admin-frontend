@@ -486,23 +486,23 @@
 								onclick={() => addRecord(entry.kind)}>+ {entry.label}</button>
 						</div>
 						{#if !isCollapsed(entry.kind)}
-							<div class="stock-record stock-record-head">
-								<button
-									class="sort-button"
-									class:active={sortKey === 'name'}
-									type="button"
-									onclick={() => (sortKey = sortKey === 'name' ? null : 'name')}
-									>{m.product()}</button>
-								<span></span>
-								<button
-									class="sort-button"
-									class:active={sortKey === 'tag'}
-									type="button"
-									onclick={() => (sortKey = sortKey === 'tag' ? null : 'tag')}>{m.tag()}</button>
-								<span>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
-								<span></span>
-							</div>
 							<div class="record-rows">
+								<div class="stock-record stock-record-head">
+									<button
+										class="sort-button"
+										class:active={sortKey === 'name'}
+										type="button"
+										onclick={() => (sortKey = sortKey === 'name' ? null : 'name')}
+										>{m.product()}</button>
+									<span></span>
+									<button
+										class="sort-button"
+										class:active={sortKey === 'tag'}
+										type="button"
+										onclick={() => (sortKey = sortKey === 'tag' ? null : 'tag')}>{m.tag()}</button>
+									<span>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
+									<span></span>
+								</div>
 								{#each entry.rows as row (row.index)}
 									<div class="stock-record" data-record-index={row.index}>
 										<SearchSelect
@@ -522,9 +522,14 @@
 												>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
 											<input
 												type="number"
-												step="0.000001"
+												step="1"
+												inputmode="numeric"
 												aria-label={stocktake ? m.stock_counted_amount() : m.amount()}
-												bind:value={row.record.amount} /></label>
+												bind:value={row.record.amount}
+												onchange={(event) => {
+													const typed = event.currentTarget.valueAsNumber;
+													row.record.amount = Number.isFinite(typed) ? Math.round(typed) : 0;
+												}} /></label>
 										<button
 											class="button-link secondary danger-button row-remove"
 											type="button"
@@ -640,9 +645,14 @@
 	}
 	.stock-record {
 		display: grid;
-		grid-template-columns: 2fr 1.5fr 1fr 1fr auto;
+		/* Content-independent tracks: the header's empty cells must not change the column widths,
+		   so every column has a min of 0 and the remove column is a fixed width. */
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 6rem;
 		gap: 1rem;
 		align-items: end;
+	}
+	.stock-record > * {
+		min-width: 0;
 	}
 	.row-description {
 		/* block (not flex) so `text-overflow` can add the ellipsis; stretch matches the row height,
@@ -663,6 +673,7 @@
 	/* The remove button must not drive the row height: shrink it and let it stretch to the row. */
 	.row-remove {
 		align-self: stretch;
+		width: 100%;
 		padding-block: 4.3px;
 	}
 	.sort-button {
