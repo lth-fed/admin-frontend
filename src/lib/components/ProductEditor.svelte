@@ -81,7 +81,10 @@
 		simplifiedView = view === 'simplified';
 		rememberProductView(view);
 		// The stored specialisation follows the chosen view, so reopening the product keeps it.
-		update({ ui_specialization: simplifiedView ? ALCOHOL_VIEW : '' });
+		const change: Partial<PutProduct> = { ui_specialization: simplifiedView ? ALCOHOL_VIEW : '' };
+		// Alcohol products are normally always available; the full view keeps its counted default.
+		if (!isTicket) change.sales_stock = simplifiedView ? INFINITE_STOCK : 0;
+		update(change);
 	}
 	let loading = $state(true);
 	let saving = $state(false);
@@ -414,7 +417,14 @@
 			const specialization = original?.ui_specialization ?? copiedSource?.ui_specialization;
 			if (specialization === ALCOHOL_VIEW) simplifiedView = true;
 			// A new product created while the reduced view is active records that choice.
-			if (!original && simplifiedView) form = { ...form, ui_specialization: ALCOHOL_VIEW };
+			if (!original && simplifiedView) {
+				form = {
+					...form,
+					ui_specialization: ALCOHOL_VIEW,
+					// Alcohol view products default to unlimited stock.
+					sales_stock: copiedSource ? form.sales_stock : INFINITE_STOCK
+				};
+			}
 			transferCustomized = !sameGroups(form.transfer_group_ids, baseGroups);
 			savedSnapshot = serialize();
 		} catch (cause) {
