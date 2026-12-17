@@ -80,6 +80,7 @@
 	function chooseView(view: 'full' | 'simplified'): void {
 		viewChoice = view;
 		rememberProductView(view);
+		update({ ui_specialization: view === 'simplified' ? 'alcohol' : '' });
 	}
 	let loading = $state(true);
 	let saving = $state(false);
@@ -409,6 +410,19 @@
 					form.bookkeeping_tag_ids = [defaultTag];
 					form.bookkeeping_prices = [form.price];
 				}
+			}
+			// Ticket kinds never use the reduced (alcohol) view, even when copied from a product.
+			if (isTicket) {
+				viewChoice = 'full';
+				form = { ...form, ui_specialization: '' };
+			} else if (original || copiedSource) {
+				// Existing products reload the view saved in `ui_specialization`.
+				viewChoice = form.ui_specialization === 'alcohol' ? 'simplified' : 'full';
+			} else {
+				form = {
+					...form,
+					ui_specialization: viewChoice === 'simplified' ? 'alcohol' : ''
+				};
 			}
 			transferCustomized = !sameGroups(form.transfer_group_ids, baseGroups);
 			savedSnapshot = serialize();
