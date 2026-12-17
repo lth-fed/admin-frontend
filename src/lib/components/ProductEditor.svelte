@@ -873,11 +873,11 @@
 					{/if}
 				</div>
 			{/if}
-			{#if !isTicket}
-				<p class="muted">{m.stock_sales_activity_only_note()}</p>
-			{/if}
-			<div class="toolbar between">
-				{#if !simplifiedView}
+			{#if !simplifiedView}
+				{#if !isTicket}
+					<p class="muted">{m.stock_sales_activity_only_note()}</p>
+				{/if}
+				<div class="toolbar between">
 					<div>
 						<h3 class="section-title">{m.bookkeeping()}</h3>
 						<p class="muted">{m.bookkeeping_report_help()}</p>
@@ -885,20 +885,20 @@
 							{m.bookkeeping_total({ total: kronor(bookkeepingTotal), price: kronor(form.price) })}
 						</p>
 					</div>
-				{/if}
-				<button
-					type="button"
-					class="button-link secondary"
-					disabled={saving || productTags.length === 0}
-					onclick={() =>
-						setBookkeeping(
-							[
-								...form.bookkeeping_tag_ids,
-								form.bookkeeping_tag_ids[0] ?? defaultBookkeepingTag(productTags)
-							],
-							[...form.bookkeeping_prices, 0]
-						)}><Plus size={16} />{m.add_bookkeeping_category()}</button>
-			</div>
+					<button
+						type="button"
+						class="button-link secondary"
+						disabled={saving || productTags.length === 0}
+						onclick={() =>
+							setBookkeeping(
+								[
+									...form.bookkeeping_tag_ids,
+									form.bookkeeping_tag_ids[0] ?? defaultBookkeepingTag(productTags)
+								],
+								[...form.bookkeeping_prices, 0]
+							)}><Plus size={16} />{m.add_bookkeeping_category()}</button>
+				</div>
+			{/if}
 			{#if !simplifiedView && !bookkeepingValid}<p class="muted">
 					{m.addon_bookkeeping_invalid()}
 				</p>{/if}
