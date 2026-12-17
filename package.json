@@ -43,6 +43,7 @@
 		"vite": "^8.0.16"
 	},
 	"dependencies": {
+		"@internationalized/date": "^3.12.4",
 		"@lucide/svelte": "^1.14.0",
 		"@svar-ui/svelte-calendar": "^2.6.0",
 		"@svar-ui/svelte-core": "^2.6.0",
