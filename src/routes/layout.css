@@ -291,6 +291,12 @@ a {
 	color: #d5aaa6;
 	background: #2d2221;
 }
+.pill.release-missed {
+	color: #f0c36d;
+	background: #3a2c14;
+	border: 1px solid #806b3d;
+	gap: 4px;
+}
 .list {
 	list-style: none;
 	padding: 0;

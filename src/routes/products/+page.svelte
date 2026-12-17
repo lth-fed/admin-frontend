@@ -11,8 +11,10 @@
 	} from '$lib/active-group';
 	import ActiveGroupPicker from '$lib/components/ActiveGroupPicker.svelte';
 	import ExportPdf from '$lib/components/ExportPdf.svelte';
+	import ReleaseMissedPill from '$lib/components/ReleaseMissedPill.svelte';
 	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
+	import { releaseMissed } from '$lib/product';
 	import { ChevronRight, Plus } from '@lucide/svelte';
 
 	let groups = $state<Group[]>([]);
@@ -224,6 +226,7 @@
 						</p>
 						<div class="product-card-meta">
 							<span class="product-price">{kronor(product.price)}</span>
+							{#if releaseMissed(product)}<ReleaseMissedPill {product} />{/if}
 							{#if product.sales_stock !== undefined}
 								<span class="muted">
 									{m.stock_available()}: {product.sales_stock}

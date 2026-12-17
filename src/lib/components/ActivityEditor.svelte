@@ -61,13 +61,14 @@
 	import GroupTreePicker from '$lib/components/GroupTreePicker.svelte';
 	import MoneyInput from '$lib/components/MoneyInput.svelte';
 	import PurchaseGrid from '$lib/components/PurchaseGrid.svelte';
+	import ReleaseMissedPill from '$lib/components/ReleaseMissedPill.svelte';
 	import UserList from '$lib/components/UserList.svelte';
 	import { copiedLocalizedTitle, dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import { uploadImage, uploadRandomColorImage } from '$lib/image';
 	import { cropActivityImage } from '$lib/crop-image';
 	import * as m from '$lib/paraglide/messages';
 	import { copyTicketAddon } from '$lib/ticket-presets';
-	import { isVisibilityProduct, linkedAddons, productBody } from '$lib/product';
+	import { isVisibilityProduct, linkedAddons, productBody, releaseMissed } from '$lib/product';
 	import { defaultTransferGroups, sameGroups } from '$lib/transfer-settings';
 	import { ArrowLeft, Copy, Download, Eye, EyeOff, Plus, Send, Trash2 } from '@lucide/svelte';
 	import { Select, Switch } from '@svar-ui/svelte-core';
@@ -262,6 +263,19 @@
 	);
 	const ticketCapacityTotal = $derived(
 		ticketCapacity.reduce((sum, entry) => sum + entry.remaining + entry.sold, 0)
+	);
+	const missedTicketKinds = $derived(
+		[baseTicketProduct, ...extraTicketKinds].filter(
+			(kind): kind is AdminProduct => kind !== null && releaseMissed(kind)
+		)
+	);
+	const missedTicketList = $derived(
+		missedTicketKinds
+			.map(
+				(kind) =>
+					`${localize(kind.name, '').trim() || m.empty_product()} (${dateTime(kind.sales_start)})`
+			)
+			.join(', ')
 	);
 	const hasUnsavedChanges = $derived(
 		savedActivitySnapshot !== '' && serializeActivity() !== savedActivitySnapshot
@@ -600,7 +614,11 @@
 	}
 
 	function changeInvites(run: () => Promise<void>): Promise<void> {
-		return runAndReload(run, loadAllTicketBuyers);
+		return runAndReload(run, async () => {
+			// Invites change `unreserved_invites`, which the capacity bar reads from the products.
+			detailedTicketKinds = await listActivityProducts(id!);
+			await loadAllTicketBuyers();
+		});
 	}
 
 	let externalName = $state('');
@@ -1103,6 +1121,12 @@
 			{/if}
 
 			{#if editorTab === 'tickets' && id}
+				{#if missedTicketKinds.length > 0}
+					<p class="warning-banner" role="alert">
+						<strong>{m.release_missed_title()}</strong>
+						{m.release_missed_activity_help({ tickets: missedTicketList })}
+					</p>
+				{/if}
 				{#if hasMultipleSalesGroups}
 					<p class="info-banner" role="status">
 						{m.multiple_sales_groups_warning({ groups: productSalesGroupLabels.join(', ') })}
@@ -1126,11 +1150,16 @@
 										groups: groupLabelList(baseTicketProduct.allowed_group_ids)
 									})}</span>
 							</div>
-							{#if canEdit}
-								<a
-									class="button-link secondary"
-									href={resolve('/products/[id]', { id: baseTicketProduct.id })}>{m.edit()}</a>
-							{/if}
+							<div class="toolbar">
+								{#if releaseMissed(baseTicketProduct)}
+									<ReleaseMissedPill product={baseTicketProduct} />
+								{/if}
+								{#if canEdit}
+									<a
+										class="button-link secondary"
+										href={resolve('/products/[id]', { id: baseTicketProduct.id })}>{m.edit()}</a>
+								{/if}
+							</div>
 						</div>
 						{#if ticketCapacityTracked}
 							<div class="stack">
@@ -1235,11 +1264,14 @@
 												groups: groupLabelList(product.allowed_group_ids)
 											})}</span>
 									</div>
-									{#if canEdit}
-										<a
-											class="button-link secondary"
-											href={resolve('/products/[id]', { id: product.id })}>{m.edit()}</a>
-									{/if}
+									<div class="toolbar">
+										{#if releaseMissed(product)}<ReleaseMissedPill {product} />{/if}
+										{#if canEdit}
+											<a
+												class="button-link secondary"
+												href={resolve('/products/[id]', { id: product.id })}>{m.edit()}</a>
+										{/if}
+									</div>
 								</li>{/each}
 						</ul>{/if}
 				</section>

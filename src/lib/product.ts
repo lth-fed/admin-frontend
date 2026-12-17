@@ -1,4 +1,8 @@
 import type { AdminProduct, AvailableAddon, PutProduct } from './api/types';
+import { serverNow } from './server-clock';
+
+/** How long after `sales_start` the backend still releases a ticket (see `product/release.rs`). */
+export const RELEASE_GRACE_MS = 5 * 60_000;
 
 /** The backend treats a missing `sales_stock` as "not automatically managed". */
 export function emptyProduct(salesTargetId = '', activityId?: string, groupId = ''): PutProduct {
@@ -27,6 +31,7 @@ export function emptyProduct(salesTargetId = '', activityId?: string, groupId = 
 		store_online_self_serve: false,
 		store_internal_id: undefined,
 		store_alcohol_by_volume: undefined,
+		ui_specialization: '',
 		tickets_guaranteed: false,
 		tickets_require_other: false,
 		activity_ids: activityId ? [activityId] : [],
@@ -61,6 +66,7 @@ export function productBody(product: AdminProduct, addons: AvailableAddon[]): Pu
 		store_online_self_serve: product.store_online_self_serve,
 		store_internal_id: product.store_internal_id,
 		store_alcohol_by_volume: product.store_alcohol_by_volume,
+		ui_specialization: product.ui_specialization,
 		tickets_guaranteed: product.tickets_guaranteed,
 		tickets_require_other: product.tickets_require_other,
 		activity_ids: product.activity_ids,
@@ -72,6 +78,20 @@ export function productBody(product: AdminProduct, addons: AvailableAddon[]): Pu
 
 export function isVisibilityProduct(product: AdminProduct): boolean {
 	return product.kind === 'activityvisibility';
+}
+
+/**
+ * A ticket whose release moment passed without being released: the release loop only claims
+ * tickets within the grace period after `sales_start`, so this ticket will never be released on
+ * its own (the server was unavailable at the release moment). Moving `sales_start` to the future
+ * schedules a new release.
+ */
+export function releaseMissed(product: AdminProduct): boolean {
+	return (
+		product.kind === 'ticket' &&
+		!product.tickets_been_released &&
+		Date.parse(product.sales_start) < serverNow().getTime() - RELEASE_GRACE_MS
+	);
 }
 
 export function linkedAddons(product: AdminProduct, available: AvailableAddon[]): AvailableAddon[] {

@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { auth } from '$lib/auth.svelte';
+	import { syncServerClock } from '$lib/server-clock';
 	import { getMe, listVoteMeetings, saveLanguage } from '$lib/api/admin';
 	import { goto } from '$app/navigation';
 	import { frontendError } from '$lib/api/client';
@@ -45,6 +46,7 @@
 
 	$effect(() => {
 		void auth.initialize();
+		void syncServerClock();
 	});
 
 	async function loadAdminAccess(): Promise<void> {
