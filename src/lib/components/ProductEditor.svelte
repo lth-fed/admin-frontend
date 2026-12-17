@@ -849,35 +849,35 @@
 		<section class="card card-pad stack">
 			<h2>{isTicket ? m.store_physical_sales() : m.store_and_bookkeeping()}</h2>
 			{#if !simplifiedView}
-			<div class="switch-group">
-				<label class="switch-field">
-					<Switch
-						value={form.store_general_sales}
-						onchange={({ value }) => update({ store_general_sales: value })} />
-					<span>{isTicket ? m.store_physical_sales() : m.store_general_sales()}</span>
-				</label>
-				{#if !isTicket}
+				<div class="switch-group">
 					<label class="switch-field">
 						<Switch
-							value={form.store_online_self_serve}
-							onchange={({ value }) => update({ store_online_self_serve: value })} />
-						<span>{m.store_online_self_serve()}</span>
+							value={form.store_general_sales}
+							onchange={({ value }) => update({ store_general_sales: value })} />
+						<span>{isTicket ? m.store_physical_sales() : m.store_general_sales()}</span>
 					</label>
-				{/if}
-			</div>
+					{#if !isTicket}
+						<label class="switch-field">
+							<Switch
+								value={form.store_online_self_serve}
+								onchange={({ value }) => update({ store_online_self_serve: value })} />
+							<span>{m.store_online_self_serve()}</span>
+						</label>
+					{/if}
+				</div>
 			{/if}
 			{#if !isTicket}
 				<p class="muted">{m.stock_sales_activity_only_note()}</p>
 			{/if}
 			<div class="toolbar between">
 				{#if !simplifiedView}
-				<div>
-					<h3 class="section-title">{m.bookkeeping()}</h3>
-					<p class="muted">{m.bookkeeping_report_help()}</p>
-					<p class="muted">
-						{m.bookkeeping_total({ total: kronor(bookkeepingTotal), price: kronor(form.price) })}
-					</p>
-				</div>
+					<div>
+						<h3 class="section-title">{m.bookkeeping()}</h3>
+						<p class="muted">{m.bookkeeping_report_help()}</p>
+						<p class="muted">
+							{m.bookkeeping_total({ total: kronor(bookkeepingTotal), price: kronor(form.price) })}
+						</p>
+					</div>
 				{/if}
 				<button
 					type="button"
