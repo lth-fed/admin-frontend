@@ -367,7 +367,7 @@
 					image_id: activity.image_id,
 					is_hidden: activity.is_hidden,
 					is_hidden_for_other_admins: activity.is_hidden_for_other_admins,
-					max_tickets_per_user: activity.max_tickets,
+					max_tickets_per_user: activity.max_tickets_per_user,
 					stock_group_id: activity.stock_group_id,
 					host_ids: additionalHostIds
 				};

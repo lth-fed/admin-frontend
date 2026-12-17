@@ -1599,7 +1599,7 @@ export interface paths {
 			cookie?: never;
 		};
 		/**
-		 * Current stock levels of the group's products.
+		 * Current stock levels of the group's item products.
 		 * @description # Errors
 		 *
 		 *     AUTH, DB.
@@ -12983,8 +12983,10 @@ export interface paths {
 		get?: never;
 		put?: never;
 		/**
-		 * # Errors
-		 * @description AUTH.
+		 * Same as `/v1/push/register`; kept for the released app.
+		 * @description # Errors
+		 *
+		 *     AUTH, DB.
 		 */
 		post: {
 			parameters: {
@@ -12993,7 +12995,11 @@ export interface paths {
 				path?: never;
 				cookie?: never;
 			};
-			requestBody?: never;
+			requestBody: {
+				content: {
+					'application/json; charset=utf-8': components['schemas']['RegisterRequest'];
+				};
+			};
 			responses: {
 				200: {
 					headers: {
@@ -13067,8 +13073,10 @@ export interface paths {
 		get?: never;
 		put?: never;
 		/**
-		 * # Errors
-		 * @description AUTH.
+		 * Same as `/v1/push/deregister`; kept for the released app.
+		 * @description # Errors
+		 *
+		 *     AUTH, DB.
 		 */
 		post: {
 			parameters: {
@@ -13077,7 +13085,11 @@ export interface paths {
 				path?: never;
 				cookie?: never;
 			};
-			requestBody?: never;
+			requestBody: {
+				content: {
+					'application/json; charset=utf-8': components['schemas']['DeregisterRequest'];
+				};
+			};
 			responses: {
 				200: {
 					headers: {
@@ -13135,6 +13147,94 @@ export interface paths {
 				};
 			};
 		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v0/healthcheck': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Same as `/v1/healthcheck`; kept for the released app.
+		 * @description # Errors
+		 *
+		 *     DB.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'text/plain; charset=utf-8': string;
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -14255,6 +14355,255 @@ export interface paths {
 				};
 			};
 		};
+		trace?: never;
+	};
+	'/v1/user/activity-settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Lists the user's own choices about following upcoming activities (the activity's bell).
+		 *     An activity without one follows the default; see `/activity-settings/{activity_id}`.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['ActivitySetting'][];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		/**
+		 * Creates or replaces the user's choice for one activity (its bell), overriding what its
+		 *     tags would give.
+		 */
+		put: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody: {
+				content: {
+					'application/json; charset=utf-8': components['schemas']['ActivitySetting'];
+				};
+			};
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/v1/user/activity-settings/{activity_id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Whether the user gets this activity's news: their own choice for it if they made one,
+		 *     otherwise yes unless they opted out of every tag the activity carries.
+		 * @description # Errors
+		 *
+		 *     AUTH, DB.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					activity_id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['ActivityNotificationState'];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
 		trace?: never;
 	};
 	'/v1/user/dietary-preferences': {
@@ -16263,7 +16612,7 @@ export interface components {
 			is_hidden: boolean;
 			is_hidden_for_other_admins: boolean;
 			/** Format: int32 */
-			max_tickets: number;
+			max_tickets_per_user: number;
 			hosts: components['schemas']['Host'][];
 			/** @description If there are any tickets for this event. */
 			tickets_exist: boolean;
@@ -16333,6 +16682,24 @@ export interface components {
 		};
 		/** @enum {string} */
 		ActivityNotificationKind: 'all' | 'buyers' | 'ticket_holders';
+		/** ActivityNotificationState */
+		ActivityNotificationState: {
+			/** Format: uuid */
+			activity_id: string;
+			/**
+			 * @description Whether the user gets the activity's general news: their own choice for it, otherwise yes
+			 *     unless they opted out of every tag the activity carries.
+			 */
+			follow: boolean;
+			/** @description News for ticket holders reaches them whatever `follow` says. */
+			holds_ticket: boolean;
+		};
+		/** ActivitySetting */
+		ActivitySetting: {
+			/** Format: uuid */
+			activity_id: string;
+			follow: boolean;
+		};
 		/** AddonOption */
 		AddonOption: {
 			/** Format: uuid */
@@ -16435,16 +16802,29 @@ export interface components {
 		AdminProduct: {
 			/** Format: uuid */
 			id: string;
-			/** Format: uuid */
-			group_id: string;
 			tickets_been_released: boolean;
 			been_purchased: boolean;
 			/** @description Public URL of the uploaded picture, when the product has one. */
 			image_url?: string;
+			/**
+			 * Format: int32
+			 * @description Guaranteed invitees whose copy is still unreserved (included in `sales_stock`).
+			 */
+			unreserved_invites: number;
+			/**
+			 * Format: int32
+			 * @description Everybody invited to this product (guaranteed or not).
+			 */
+			invited_count: number;
 			kind: components['schemas']['AdminProductKind'];
 			/**
 			 * Format: uuid
-			 * @description Whose books the sale is written in; also decides the owning group.
+			 * @description The group that manages this product. May be a subgroup of the sales target's group.
+			 */
+			group_id: string;
+			/**
+			 * Format: uuid
+			 * @description Whose books the sale is written in.
 			 */
 			sales_target_id: string;
 			/**
@@ -17217,6 +17597,10 @@ export interface components {
 		CreatedUser: {
 			user_id: string;
 		};
+		/** DeregisterRequest */
+		DeregisterRequest: {
+			device_id: string;
+		};
 		/** ExternalSaleCategory */
 		ExternalSaleCategory: {
 			/**
@@ -17660,6 +18044,8 @@ export interface components {
 			selected_options: number[];
 			selected_text: string;
 		};
+		/** @enum {string} */
+		PushPlatform: 'ios' | 'android';
 		/** PutActivity */
 		PutActivity: {
 			responsible_name: string;
@@ -17803,7 +18189,12 @@ export interface components {
 			kind: components['schemas']['AdminProductKind'];
 			/**
 			 * Format: uuid
-			 * @description Whose books the sale is written in; also decides the owning group.
+			 * @description The group that manages this product. May be a subgroup of the sales target's group.
+			 */
+			group_id: string;
+			/**
+			 * Format: uuid
+			 * @description Whose books the sale is written in.
 			 */
 			sales_target_id: string;
 			/**
@@ -17942,6 +18333,12 @@ export interface components {
 		RefundPurchase: {
 			/** @description Shown to the owner in the refund push notification. Empty/absent sends the default text. */
 			message?: string;
+		};
+		/** RegisterRequest */
+		RegisterRequest: {
+			platform: components['schemas']['PushPlatform'];
+			push_token: string;
+			device_id: string;
 		};
 		/** RegisterVoteClient */
 		RegisterVoteClient: {

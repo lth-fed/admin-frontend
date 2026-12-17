@@ -74,9 +74,11 @@
 	/** Visual-only reduced form: Details, stock unit, alcohol content and bookkeeping tags. */
 	// Only the initial view matters: the picker owns the choice after that.
 	// svelte-ignore state_referenced_locally
-	let simplifiedView = $state(showViewPicker && storedProductView() === 'simplified');
+	let viewChoice = $state<'full' | 'simplified'>(
+		showViewPicker && storedProductView() === 'simplified' ? 'simplified' : 'full'
+	);
 	function chooseView(view: 'full' | 'simplified'): void {
-		simplifiedView = view === 'simplified';
+		viewChoice = view;
 		rememberProductView(view);
 	}
 	let loading = $state(true);
@@ -109,6 +111,8 @@
 	const OPEN_END = '3000-01-01T00:00:00.000Z';
 
 	const isTicket = $derived(form.kind === 'ticket');
+	/** The reduced (alcohol) view only applies to non-ticket products; ticket kinds never use it. */
+	const simplifiedView = $derived(viewChoice === 'simplified' && !isTicket);
 	/** `i32::MAX` — anything above 1e9 means "unlimited stock". Tickets always sell a fixed count. */
 	const INFINITE_STOCK = 2_147_483_647;
 	const infiniteStock = $derived(!isTicket && (form.sales_stock ?? 0) > 1_000_000_000);
@@ -590,7 +594,7 @@
 			</p>
 		{/if}
 
-		{#if showViewPicker}
+		{#if showViewPicker && !isTicket}
 			<div class="view-picker" role="group" aria-label={m.view_mode()}>
 				<button
 					type="button"
