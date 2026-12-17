@@ -34,10 +34,10 @@
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
 	import MoneyInput from '$lib/components/MoneyInput.svelte';
 	import { administrableGroups, resolveActiveGroup } from '$lib/active-group';
-	import { copiedLocalizedTitle, kronor, localize, sortByLocalizedName } from '$lib/i18n';
+	import { copiedLocalizedTitle, dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import { uploadImage } from '$lib/image';
 	import * as m from '$lib/paraglide/messages';
-	import { emptyProduct, linkedAddons, productBody } from '$lib/product';
+	import { emptyProduct, linkedAddons, productBody, releaseMissed } from '$lib/product';
 	import { rememberProductView, storedProductView } from '$lib/product-view';
 	import { createDietaryPreferencesAddon } from '$lib/ticket-presets';
 	import {
@@ -119,7 +119,9 @@
 	/** Ticket transfers default to an unrestricted window, hidden behind a toggle. */
 	const transferWindowLimited = $derived(hasTransferWindow(form.resale_start, form.resale_stop));
 	const managedStock = $derived(form.sales_stock !== undefined);
-	const salesStartLocked = $derived(Boolean(original?.tickets_been_released));
+	const salesStartLocked = $derived(
+		original?.kind === 'ticket' && Boolean(original?.tickets_been_released)
+	);
 	const salesTargetOptions = $derived(
 		salesTargets.map((target) => ({
 			id: target.id,
@@ -454,26 +456,35 @@
 		});
 	}
 
-	function validate(): string | null {
-		if (!form.name.sv.trim() || !form.name.en.trim()) return m.required_fields();
-		if (!Number.isSafeInteger(form.price) || form.price < 0) return m.money_input_invalid();
-		if (!form.group_id) return m.required_fields();
-		if (!form.sales_target_id) return m.required_fields();
-		if (!bookkeepingValid) return m.addon_bookkeeping_invalid();
-		if (isTicket && isBaseTicket && !salesStartChosen) return m.ticket_sales_start_required();
-		if (abvInvalid) return m.abv_invalid();
-		if (new Date(form.sales_stop) <= new Date(form.sales_start)) return m.ticket_dates_order();
-		if (transfersEnabled && new Date(form.resale_stop) <= new Date(form.resale_start)) {
-			return m.ticket_dates_order();
+	type ValidationIssue = { field: string | null; message: string };
+
+	function validate(): ValidationIssue | null {
+		if (!form.name.sv.trim()) return { field: m.name_sv(), message: m.required_fields() };
+		if (!form.name.en.trim()) return { field: m.name_en(), message: m.required_fields() };
+		if (!Number.isSafeInteger(form.price) || form.price < 0)
+			return { field: m.base_price(), message: m.money_input_invalid() };
+		if (!form.group_id) return { field: null, message: m.required_fields() };
+		if (!form.sales_target_id) return { field: m.sales_target(), message: m.required_fields() };
+		if (!bookkeepingValid)
+			return { field: m.bookkeeping(), message: m.addon_bookkeeping_invalid() };
+		if (isTicket && isBaseTicket && !salesStartChosen) {
+			return { field: null, message: m.ticket_sales_start_required() };
 		}
-		if (form.max_uses < 1) return m.required_fields();
+		if (abvInvalid) return { field: null, message: m.abv_invalid() };
+		if (new Date(form.sales_stop) <= new Date(form.sales_start)) {
+			return { field: null, message: m.ticket_dates_order() };
+		}
+		if (transfersEnabled && new Date(form.resale_stop) <= new Date(form.resale_start)) {
+			return { field: null, message: m.ticket_dates_order() };
+		}
+		if (form.max_uses < 1) return { field: m.max_uses(), message: m.required_fields() };
 		// Only extra ticket kinds are limited to the base ticket's buyers; the base ticket itself is free to change.
 		if (
 			isTicket &&
 			!isBaseTicket &&
 			form.allowed_group_ids.some((groupId) => !isWithinBase(groupId))
 		)
-			return m.ticket_groups_subset_error();
+			return { field: m.allowed_groups(), message: m.ticket_groups_subset_error() };
 		return null;
 	}
 
@@ -499,11 +510,13 @@
 		event.preventDefault();
 		saving = true;
 		error = null;
+		invalidField = null;
 		try {
 			const issue = validate();
 			if (issue) {
-				error = issue;
-				toasts.show('error', issue);
+				invalidField = issue.field;
+				error = issue.message;
+				toasts.show('error', issue.message);
 				return;
 			}
 			const productId = id ?? crypto.randomUUID();
@@ -570,6 +583,12 @@
 {:else}
 	<form class="stack" class:simplified-form={simplifiedView} novalidate onsubmit={submit}>
 		{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
+		{#if original && releaseMissed(original)}
+			<p class="warning-banner" role="alert">
+				<strong>{m.release_missed_title()}</strong>
+				{m.release_missed_help({ time: dateTime(original.sales_start) })}
+			</p>
+		{/if}
 
 		{#if showViewPicker}
 			<div class="view-picker" role="group" aria-label={m.view_mode()}>
@@ -599,7 +618,7 @@
 				<h2>{m.product_type_and_owner()}</h2>
 				<div class="grid-2">
 					<p>{m.product_kind()}: {isTicket ? m.product_kind_ticket() : m.product_kind_normal()}</p>
-					<label class="field"
+					<label class="field" class:field-error={invalidField === m.sales_target()}
 						><span>{m.sales_target()}</span>
 						<Select
 							value={form.sales_target_id}
@@ -638,6 +657,8 @@
 				labelSv={m.name_sv()}
 				labelEn={m.name_en()}
 				required
+				errorSv={invalidField === m.name_sv()}
+				errorEn={invalidField === m.name_en()}
 				hideEnglish={simplifiedView}
 				onchange={(name) => update({ name })} />
 			<LocalizedField
@@ -667,6 +688,7 @@
 			<MoneyInput
 				label={m.base_price()}
 				value={form.price}
+				error={invalidField === m.base_price()}
 				onchange={(price) => setPrice(price ?? 0)} />
 		</section>
 
@@ -850,9 +872,13 @@
 							value={form.stock_price}
 							onchange={(stock_price) => update({ stock_price: stock_price ?? 0 })} />
 						<HelpTip text={m.max_uses_help()}>
-							<label class="field"
+							<label class="field" class:field-error={invalidField === m.max_uses()}
 								><span>{m.max_uses()}</span>
-								<input type="number" min="1" bind:value={form.max_uses} /></label>
+								<input
+									type="number"
+									min="1"
+									aria-invalid={invalidField === m.max_uses()}
+									bind:value={form.max_uses} /></label>
 						</HelpTip>
 					{/if}
 				{/if}
@@ -909,7 +935,7 @@
 					{m.addon_bookkeeping_invalid()}
 				</p>{/if}
 			{#each form.bookkeeping_tag_ids as tagId, index (index)}
-				<div class="bookkeeping-row">
+				<div class="bookkeeping-row" class:field-error={invalidField === m.bookkeeping()}>
 					<Select
 						value={tagId}
 						options={productTagOptions}

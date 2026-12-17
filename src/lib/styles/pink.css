@@ -53,6 +53,11 @@ html[data-theme='pink'] .pill.hidden {
 	color: #9c3a63;
 	background: #fbe0ec;
 }
+html[data-theme='pink'] .pill.release-missed {
+	color: #8a5a12;
+	background: #fdf3d8;
+	border-color: #d8bb72;
+}
 html[data-theme='pink'] .error-banner {
 	color: #8f2f2a;
 	background: #fbe4e1;

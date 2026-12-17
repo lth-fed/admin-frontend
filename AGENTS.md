@@ -64,6 +64,7 @@ written to files in their project.
   that is why the stock rows can advance focus on Enter without intercepting keys. Svar's `Combo`
   remains only in `UserList.svelte`.
 
+- Editor field validation follows one pattern: `validate()` returns `{ field, message } | null`, `invalidField` holds the offending field key (a message string like `m.name_sv()`), and markup wires it to `errorSv`/`errorEn`, `error` or `class:field-error`. Never just return a message — the red border/highlight comes from `invalidField`.
 - `ProductEditor` has a visual-only reduced view: pass `showViewPicker` (used by `/products/new`) to
   get a segmented view picker (two icon-over-label buttons, one full-width rounded box); `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content
   and the bookkeeping tag dropdown and hides everything else. In that view Details and Lager render
@@ -105,3 +106,8 @@ written to files in their project.
   real `ticket` (kind change on the product), after which it is both `baseTicketProduct` and a
   `ticket` kind: `extraTicketKinds` (regular kinds minus `baseTicketId`) must be used for anything
   rendered per product, or keyed `{#each}` blocks get duplicate keys.
+
+- Time math that must agree with the backend uses `serverNow()` from `src/lib/server-clock.ts`
+  (offset measured from `GET /v1/time` in `+layout.svelte`, `fed-admin:server-clock-offset-ms`).
+  `releaseMissed(product)` in `src/lib/product.ts` (ticket, not released, `sales_start` older than
+  the 5-minute grace) drives the warning pill (`ReleaseMissedPill`) and editor banner.

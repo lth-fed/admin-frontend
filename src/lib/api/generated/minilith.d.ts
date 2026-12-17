@@ -16491,6 +16491,8 @@ export interface components {
 			store_internal_id?: string;
 			/** Format: int32 */
 			store_alcohol_by_volume?: number;
+			/** @description Free-form hint for the admin UI (`""`, `"alcohol"`, …); only stored. */
+			ui_specialization: string;
 			tickets_guaranteed: boolean;
 			tickets_require_other: boolean;
 			/** @description Replaces the current activity assignments. */
@@ -17848,6 +17850,8 @@ export interface components {
 			store_internal_id?: string;
 			/** Format: int32 */
 			store_alcohol_by_volume?: number;
+			/** @description Free-form hint for the admin UI (`""`, `"alcohol"`, …); only stored. */
+			ui_specialization: string;
 			tickets_guaranteed: boolean;
 			tickets_require_other: boolean;
 			/** @description Replaces the current activity assignments. */
