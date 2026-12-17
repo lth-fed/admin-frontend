@@ -222,6 +222,36 @@ html[data-theme='pink'] .row-description {
 	background: #ffffff;
 }
 
+/* Product editor: the segmented view picker and the unit toggle boxes are component-scoped dark. */
+html[data-theme='pink'] .view-picker {
+	border-color: #f0d2e0;
+	background: #ffffff;
+}
+html[data-theme='pink'] .view-option {
+	color: #7e4d61;
+}
+html[data-theme='pink'] .view-option + .view-option {
+	border-left-color: #f0d2e0;
+}
+html[data-theme='pink'] .view-option:hover {
+	color: #201318;
+	background: #fdf1f7;
+}
+html[data-theme='pink'] .view-option.active {
+	color: #201318;
+	background: #fbe0ec;
+}
+html[data-theme='pink'] .unit-choice {
+	border-color: #e5bcd1;
+	color: #201318;
+	background: #ffffff;
+}
+html[data-theme='pink'] .unit-choice.active {
+	border-color: #c8387c;
+	color: #201318;
+	background: #fbe0ec;
+}
+
 /* Products page: kind chips and the search field set their own dark surfaces. */
 html[data-theme='pink'] .filter-chip {
 	border-color: #f0d2e0;
