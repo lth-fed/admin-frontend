@@ -266,6 +266,34 @@
 	const newGroupActions = $derived(
 		addActions.filter((action) => !recordGroups.some((entry) => entry.kind === action.kind))
 	);
+	/** Take-out products not yet in "Lägg tillbaka", in the order they were taken out. */
+	const importableTakeOuts = $derived.by(() => {
+		if (!modeKinds.includes('take-out') || !modeKinds.includes('put-back')) return [];
+		const alreadyPutBack = new Set(
+			records.filter((record) => record.kind === 'put-back').map((record) => record.product_id)
+		);
+		const ids: string[] = [];
+		for (const record of records) {
+			if (record.kind !== 'take-out' || !record.product_id) continue;
+			if (alreadyPutBack.has(record.product_id) || ids.includes(record.product_id)) continue;
+			ids.push(record.product_id);
+		}
+		return ids;
+	});
+
+	/** Copies the take-out products into "Lägg tillbaka" with an amount of 0, skipping duplicates. */
+	function importTakeOuts(): void {
+		const ids = importableTakeOuts;
+		if (ids.length === 0) return;
+		const firstIndex = records.length;
+		records = [
+			...records,
+			...ids.map((product_id) => ({ product_id, amount: 0, kind: 'put-back' as const }))
+		];
+		// The imported rows must be visible, so open the group.
+		collapsedKinds = collapsedKinds.filter((entry) => entry !== 'put-back');
+		focusRow = firstIndex;
+	}
 
 	/** Collapsed groups keep their heading but hide their rows, like a file explorer folder. */
 	let collapsedKinds = $state<StockRecordKind[]>([]);
@@ -465,6 +493,10 @@
 					<button class="button-link secondary" type="button" onclick={() => addRecord(action.kind)}
 						>+ {action.label}</button>
 				{/each}
+				{#if importableTakeOuts.length > 0}
+					<button class="button-link secondary" type="button" onclick={importTakeOuts}
+						>{m.stock_import_take_outs()}</button>
+				{/if}
 			</div>
 			{#if records.length === 0}
 				<p class="empty-state">{m.empty()}</p>

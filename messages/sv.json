@@ -595,6 +595,7 @@
 	"stock_sales": "Försäljning",
 	"stock_sales_refund": "Återbetalning",
 	"stock_add_record_help": "Välj vad som hände; varje rad har en typ. Uttag flyttar lager från lagret till en aktivitet, inköp från leverantör läggs till lagret, försäljning är det som sålts i kassan och svinn är varor som försvunnit (spill, utslagen flaska).",
+	"stock_import_take_outs": "Importera uttag",
 	"stock_reconciliation": "Kontroll innan du sparar",
 	"stock_reconciliation_help": "Per produkt: uttag − sålt − återlagt − saldo + återbetalningar + returer − inköpt. Noll betyder att varje enhet är redovisad, som dubbel bokföring.",
 	"stock_remaining": "Kvar",

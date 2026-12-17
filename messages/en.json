@@ -595,6 +595,7 @@
 	"stock_sales": "Sale",
 	"stock_sales_refund": "Sale refund",
 	"stock_add_record_help": "Pick what happened; each row has one kind. Taking out moves stock from the store to an activity, purchases from a supplier add to the store, sales are what was sold at the counter, and loss is stock that disappeared (spillage, a voided bottle).",
+	"stock_import_take_outs": "Import take-outs",
 	"stock_reconciliation": "Check before saving",
 	"stock_reconciliation_help": "Per product: take-out − sold − put-back − balance + sale refunds + supplier returns − purchased. Zero means every unit is accounted for, like double-entry bookkeeping.",
 	"stock_remaining": "Left over",
