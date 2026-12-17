@@ -417,7 +417,7 @@
 	"stock_purchase": "Inköp",
 	"stock_refund": "Retur till leverantör",
 	"stock_balance": "Svinn",
-	"amount": "Antal",
+	"amount": "Mängd",
 	"add_record": "Lägg till rad",
 	"stock_transactions": "Lagerrörelser",
 	"stock_show_discontinued": "Visa utgångna artiklar",

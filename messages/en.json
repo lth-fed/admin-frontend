@@ -417,7 +417,7 @@
 	"stock_purchase": "Purchase",
 	"stock_refund": "Supplier return",
 	"stock_balance": "Loss",
-	"amount": "Amount",
+	"amount": "Quantity",
 	"add_record": "Add row",
 	"stock_transactions": "Stock movements",
 	"stock_show_sales": "Show sales",

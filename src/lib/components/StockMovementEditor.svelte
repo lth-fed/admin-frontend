@@ -337,6 +337,10 @@
 	const salesStockByProduct = $derived(
 		new SvelteMap(lines.map((line) => [line.product_id, line.sales_stock]))
 	);
+	/** Unit of the product, shown inside the amount field. */
+	const stockUnitByProduct = $derived(
+		new SvelteMap(lines.map((line) => [line.product_id, line.stock_unit]))
+	);
 
 	/** Every unit is accounted for in store movements; purchases are recorded, so their sum is not 0. */
 	function balanced(total: number): boolean {
@@ -520,16 +524,20 @@
 										<label class="field"
 											><span class="visually-hidden"
 												>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
-											<input
-												type="number"
-												step="1"
-												inputmode="numeric"
-												aria-label={stocktake ? m.stock_counted_amount() : m.amount()}
-												bind:value={row.record.amount}
-												onchange={(event) => {
-													const typed = event.currentTarget.valueAsNumber;
-													row.record.amount = Number.isFinite(typed) ? Math.round(typed) : 0;
-												}} /></label>
+											<div class="amount-input">
+												<input
+													type="number"
+													step="1"
+													inputmode="numeric"
+													aria-label={stocktake ? m.stock_counted_amount() : m.amount()}
+													bind:value={row.record.amount}
+													onchange={(event) => {
+														const typed = event.currentTarget.valueAsNumber;
+														row.record.amount = Number.isFinite(typed) ? Math.round(typed) : 0;
+													}} />
+												<span class="amount-unit" aria-hidden="true"
+													>{stockUnitByProduct.get(row.record.product_id) ?? ''}</span>
+											</div></label>
 										<button
 											class="button-link secondary danger-button row-remove"
 											type="button"
@@ -669,6 +677,43 @@
 		font-weight: 450;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	/* The wrapper is the box: the input flexes and the unit takes only its own width, so no
+	   hard-coded padding is needed to keep them apart. */
+	.amount-input {
+		display: flex;
+		align-items: center;
+		width: 100%;
+		border: 1px solid #3a403c;
+		border-radius: 4px;
+		background: #141715;
+	}
+	.amount-input:focus-within {
+		outline: 3px solid rgb(143 153 147 / 0.18);
+		border-color: #7f8983;
+	}
+	.amount-input input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		padding-left: 4px;
+		padding-right: 4px;
+		/* rtl puts the native number spinners on the left; the value is right-aligned next to the unit */
+		direction: rtl;
+		text-align: right;
+		background: transparent;
+	}
+	.amount-input input:focus {
+		outline: none;
+		border-color: transparent;
+	}
+	.amount-unit {
+		flex: none;
+		padding: 0 8px 0 4px;
+		color: #969d98;
+		font-size: 0.82rem;
+		font-weight: 450;
+		pointer-events: none;
 	}
 	/* The remove button must not drive the row height: shrink it and let it stretch to the row. */
 	.row-remove {
