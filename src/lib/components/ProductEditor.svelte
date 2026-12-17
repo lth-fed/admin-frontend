@@ -75,9 +75,13 @@
 	// Only the initial view matters: the picker owns the choice after that.
 	// svelte-ignore state_referenced_locally
 	let simplifiedView = $state(showViewPicker && storedProductView() === 'simplified');
+	/** `ui_specialization` value that asks the admin UI for the reduced view. */
+	const ALCOHOL_VIEW = 'alcohol';
 	function chooseView(view: 'full' | 'simplified'): void {
 		simplifiedView = view === 'simplified';
 		rememberProductView(view);
+		// The stored specialisation follows the chosen view, so reopening the product keeps it.
+		update({ ui_specialization: simplifiedView ? ALCOHOL_VIEW : '' });
 	}
 	let loading = $state(true);
 	let saving = $state(false);
@@ -406,6 +410,11 @@
 					form.bookkeeping_prices = [form.price];
 				}
 			}
+			// A stored specialisation (e.g. from an alcohol product) opens in the reduced view.
+			const specialization = original?.ui_specialization ?? copiedSource?.ui_specialization;
+			if (specialization === ALCOHOL_VIEW) simplifiedView = true;
+			// A new product created while the reduced view is active records that choice.
+			if (!original && simplifiedView) form = { ...form, ui_specialization: ALCOHOL_VIEW };
 			transferCustomized = !sameGroups(form.transfer_group_ids, baseGroups);
 			savedSnapshot = serialize();
 		} catch (cause) {
