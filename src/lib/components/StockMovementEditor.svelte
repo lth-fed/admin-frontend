@@ -93,6 +93,8 @@
 	let lines = $state<StockLine[]>([]);
 	/** Bookkeeping/product tag per product, from its first tag, shown per row. */
 	const productTagLabels = new SvelteMap<string, string>();
+	/** Product description, shown truncated between the product and its tag. */
+	const productDescriptions = new SvelteMap<string, string>();
 	type SortKey = 'name' | 'tag';
 	/** No sorting until a column header is pressed; pressing it again restores insertion order. */
 	let sortKey = $state<SortKey | null>(null);
@@ -177,8 +179,10 @@
 			group = tree.find((entry) => entry.id === groupId) ?? null;
 			lines = stock;
 			productTagLabels.clear();
+			productDescriptions.clear();
 			for (const product of groupProducts) {
 				productTagLabels.set(product.id, tagLabel(product, tags));
+				productDescriptions.set(product.id, localize(product.description, ''));
 			}
 			activities = sortByLocalizedName(activityList, (activity) => activity.title);
 			if (movementId) {
@@ -489,6 +493,7 @@
 									type="button"
 									onclick={() => (sortKey = sortKey === 'name' ? null : 'name')}
 									>{m.product()}</button>
+								<span></span>
 								<button
 									class="sort-button"
 									class:active={sortKey === 'tag'}
@@ -506,6 +511,10 @@
 											value={row.record.product_id}
 											options={productOptions}
 											onchange={(product_id) => (row.record.product_id = product_id)} />
+										<span
+											class="row-description"
+											title={productDescriptions.get(row.record.product_id) ?? ''}
+											>{productDescriptions.get(row.record.product_id) || '\u00a0'}</span>
 										<span class="pill row-tag"
 											>{productTagLabels.get(row.record.product_id) || '\u00a0'}</span>
 										<label class="field"
@@ -517,7 +526,7 @@
 												aria-label={stocktake ? m.stock_counted_amount() : m.amount()}
 												bind:value={row.record.amount} /></label>
 										<button
-											class="button-link secondary danger-button"
+											class="button-link secondary danger-button row-remove"
 											type="button"
 											onclick={() => removeRecord(row.index)}>{m.remove()}</button>
 									</div>
@@ -631,9 +640,30 @@
 	}
 	.stock-record {
 		display: grid;
-		grid-template-columns: 2fr 1fr 1fr auto;
+		grid-template-columns: 2fr 1.5fr 1fr 1fr auto;
 		gap: 1rem;
 		align-items: end;
+	}
+	.row-description {
+		/* block (not flex) so `text-overflow` can add the ellipsis; stretch matches the row height,
+		   i.e. the product dropdown's box */
+		align-self: stretch;
+		min-width: 0;
+		overflow: hidden;
+		border: 1px solid #3a403c;
+		border-radius: 4px;
+		padding: 4.3px 8px;
+		color: #969d98;
+		/* Same font size as the fields: the box must match their height. */
+		font-size: 0.87rem;
+		font-weight: 450;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	/* The remove button must not drive the row height: shrink it and let it stretch to the row. */
+	.row-remove {
+		align-self: stretch;
+		padding-block: 4.3px;
 	}
 	.sort-button {
 		padding: 0;
