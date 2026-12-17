@@ -208,6 +208,13 @@ html[data-theme='pink'] .shiki span {
 	color: var(--shiki-light, #201318) !important;
 }
 
+/* The movement row's description box mirrors the product dropdown box. */
+html[data-theme='pink'] .row-description {
+	border-color: #e5bcd1;
+	color: #7e4d61;
+	background: #ffffff;
+}
+
 /* Products page: kind chips and the search field set their own dark surfaces. */
 html[data-theme='pink'] .filter-chip {
 	border-color: #f0d2e0;
