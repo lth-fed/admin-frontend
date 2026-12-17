@@ -48,7 +48,7 @@
 		TRANSFER_STOP
 	} from '$lib/transfer-settings';
 	import { toasts } from '$lib/toasts.svelte';
-	import { ArrowLeft, Plus, Trash2 } from '@lucide/svelte';
+	import { ArrowLeft, LayoutList, Plus, Trash2, Wine } from '@lucide/svelte';
 	import { Select, Switch } from '@svar-ui/svelte-core';
 
 	let {
@@ -75,6 +75,10 @@
 	// Only the initial view matters: the picker owns the choice after that.
 	// svelte-ignore state_referenced_locally
 	let simplifiedView = $state(showViewPicker && storedProductView() === 'simplified');
+	function chooseView(view: 'full' | 'simplified'): void {
+		simplifiedView = view === 'simplified';
+		rememberProductView(view);
+	}
 	let loading = $state(true);
 	let saving = $state(false);
 	let error = $state<string | null>(null);
@@ -550,20 +554,6 @@
 		<h1>{m.product()} · {localize(form.name, '').trim() || m.empty_product()}</h1>
 	</div>
 	<div class="toolbar">
-		{#if showViewPicker}
-			<label class="field view-picker">
-				<span>{m.view_mode()}:</span>
-				<select
-					value={simplifiedView ? 'simplified' : 'full'}
-					onchange={(event) => {
-						simplifiedView = event.currentTarget.value === 'simplified';
-						rememberProductView(simplifiedView ? 'simplified' : 'full');
-					}}>
-					<option value="full">{m.view_full()}</option>
-					<option value="simplified">{m.view_simplified()}</option>
-				</select>
-			</label>
-		{/if}
 		<a
 			class="button-link secondary"
 			href={backActivityId
@@ -580,6 +570,29 @@
 {:else}
 	<form class="stack" class:simplified-form={simplifiedView} novalidate onsubmit={submit}>
 		{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
+
+		{#if showViewPicker}
+			<div class="view-picker" role="group" aria-label={m.view_mode()}>
+				<button
+					type="button"
+					class="view-option"
+					class:active={!simplifiedView}
+					aria-pressed={!simplifiedView}
+					onclick={() => chooseView('full')}>
+					<LayoutList size={20} />
+					<span>{m.view_full()}</span>
+				</button>
+				<button
+					type="button"
+					class="view-option"
+					class:active={simplifiedView}
+					aria-pressed={simplifiedView}
+					onclick={() => chooseView('simplified')}>
+					<Wine size={20} />
+					<span>{m.view_simplified()}</span>
+				</button>
+			</div>
+		{/if}
 
 		{#if !simplifiedView}
 			<section class="card card-pad stack">
@@ -1055,27 +1068,51 @@
 {/if}
 
 <style>
-	/* The view picker reads as one boxed line in the header: caption, then the select. */
-	.view-picker.field {
+	/* The view picker is one full-width rounded box: its options sit next to each other, divided
+	   by a line. */
+	.view-picker {
 		display: flex;
-		align-items: center;
-		gap: 8px;
+		width: 100%;
+		overflow: hidden;
 		border: 1px solid #303531;
-		border-radius: 10px;
-		padding: 3px 8px 3px 12px;
-		background: #1a1d1b;
-		/* one size for the caption and the select, defined once */
-		font-size: 0.95rem;
+		border-radius: 12px;
+		background: #141715;
 	}
-	.view-picker.field > span,
-	.view-picker.field select {
-		font-size: 1em;
-	}
-	.view-picker.field select {
-		width: auto;
+	.view-option {
+		display: flex;
+		flex: 1 1 0;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
 		border: 0;
-		padding: 3px 4px;
+		border-radius: 0;
+		padding: 10px 16px;
+		color: #bfc5c1;
 		background: transparent;
+		font-size: 0.9rem;
+		font-weight: 500;
+		line-height: 1.15;
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease;
+	}
+	.view-option + .view-option {
+		border-left: 1px solid #303531;
+	}
+	.view-option:hover {
+		background: #20241f;
+		color: #e4e7e5;
+	}
+	.view-option:focus-visible {
+		outline: 2px solid #7f8983;
+		outline-offset: -2px;
+	}
+	.view-option.active {
+		background: #292e2b;
+		color: #e4e7e5;
+		font-weight: 700;
 	}
 	.product-picture {
 		max-width: 220px;

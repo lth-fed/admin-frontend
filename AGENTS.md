@@ -65,7 +65,7 @@ written to files in their project.
   remains only in `UserList.svelte`.
 
 - `ProductEditor` has a visual-only reduced view: pass `showViewPicker` (used by `/products/new`) to
-  get a "Vy" dropdown; `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content
+  get a segmented view picker (two icon-over-label buttons, one full-width rounded box); `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content
   and the bookkeeping tag dropdown and hides everything else. In that view Details and Lager render
   side by side (`.simplified-form`; other sections span both columns). No behaviour is gated on it.
   The choice is remembered per browser via `src/lib/product-view.ts` (`fed-admin:product-view`);
