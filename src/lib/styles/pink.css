@@ -231,6 +231,22 @@ html[data-theme='pink'] .product-card-description {
 	color: #7e4d61;
 }
 
+/* SearchSelect (bits-ui Combobox): the dropdown is rendered inline with its own dark panel. */
+html[data-theme='pink'] .search-select .options {
+	border-color: #f0d2e0;
+	background: #ffffff;
+	box-shadow: 0 7px 25px rgb(200 56 124 / 0.18);
+}
+html[data-theme='pink'] .search-select .option {
+	color: #201318;
+}
+html[data-theme='pink'] .search-select .option[data-highlighted] {
+	background: #f6dbe8;
+}
+html[data-theme='pink'] .search-select .empty {
+	color: #7e4d61;
+}
+
 /* Group pages. */
 html[data-theme='pink'] .group-icon,
 html[data-theme='pink'] .host-tree,
