@@ -104,7 +104,8 @@
 	// svelte-ignore state_referenced_locally
 	let activityId = $state(presetActivityId ?? '');
 	let activities = $state<BriefActivity[]>([]);
-	type MovementRecord = { product_id: string; amount: number; kind: StockRecordKind };
+	/** `amount` is null while the field is still empty (a fresh row). */
+	type MovementRecord = { product_id: string; amount: number | null; kind: StockRecordKind };
 	let records = $state<MovementRecord[]>([]);
 	let loading = $state(true);
 	let saving = $state(false);
@@ -143,13 +144,14 @@
 		const byProduct = new SvelteMap<string, Balance>();
 		for (const record of records) {
 			const entry = byProduct.get(record.product_id) ?? emptyBalance();
-			if (record.kind === 'take-out') entry.takeOut += record.amount;
-			if (record.kind === 'sales') entry.sold += record.amount;
-			if (record.kind === 'put-back') entry.putBack += record.amount;
-			if (record.kind === 'balance') entry.balance += record.amount;
-			if (record.kind === 'sales-refund') entry.salesRefund += record.amount;
-			if (record.kind === 'refund') entry.supplierReturn += record.amount;
-			if (record.kind === 'purchase') entry.purchased += record.amount;
+			const amount = record.amount ?? 0;
+			if (record.kind === 'take-out') entry.takeOut += amount;
+			if (record.kind === 'sales') entry.sold += amount;
+			if (record.kind === 'put-back') entry.putBack += amount;
+			if (record.kind === 'balance') entry.balance += amount;
+			if (record.kind === 'sales-refund') entry.salesRefund += amount;
+			if (record.kind === 'refund') entry.supplierReturn += amount;
+			if (record.kind === 'purchase') entry.purchased += amount;
 			byProduct.set(record.product_id, entry);
 		}
 		return [...byProduct.entries()].map(([productId, entry]) => ({
@@ -278,7 +280,7 @@
 
 	function addRecord(kind: StockRecordKind): void {
 		const index = records.length;
-		records = [...records, { product_id: '', amount: 1, kind }];
+		records = [...records, { product_id: '', amount: null, kind }];
 		// A row that was just added must be visible, so open its group.
 		collapsedKinds = collapsedKinds.filter((entry) => entry !== kind);
 		focusRow = index;
@@ -378,7 +380,8 @@
 			id: existingId ?? crypto.randomUUID(),
 			name,
 			activity_id: activityId || undefined,
-			records
+			// An untouched amount field counts as zero for the server.
+			records: records.map((record) => ({ ...record, amount: record.amount ?? 0 }))
 		};
 		try {
 			if (existingId) await updateStockTransaction(existingId, body);
@@ -533,7 +536,7 @@
 													bind:value={row.record.amount}
 													onchange={(event) => {
 														const typed = event.currentTarget.valueAsNumber;
-														row.record.amount = Number.isFinite(typed) ? Math.round(typed) : 0;
+														row.record.amount = Number.isFinite(typed) ? Math.round(typed) : null;
 													}} />
 												<span class="amount-unit" aria-hidden="true"
 													>{stockUnitByProduct.get(row.record.product_id) ?? ''}</span>
