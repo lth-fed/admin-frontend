@@ -209,6 +209,13 @@ html[data-theme='pink'] .shiki span {
 }
 
 /* The movement row's description box mirrors the product dropdown box. */
+html[data-theme='pink'] .amount-unit {
+	color: #7e4d61;
+}
+html[data-theme='pink'] .amount-input {
+	border-color: #e5bcd1;
+	background: #ffffff;
+}
 html[data-theme='pink'] .row-description {
 	border-color: #e5bcd1;
 	color: #7e4d61;
