@@ -236,6 +236,9 @@ html[data-theme='pink'] .sort-button.active {
 }
 
 /* Product history deltas need darker tones on the light surfaces. */
+html[data-theme='pink'] .history-stock {
+	color: #7e4d61;
+}
 html[data-theme='pink'] .history-delta.added {
 	color: #2f7a4a;
 }
