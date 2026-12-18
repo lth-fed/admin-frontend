@@ -15,7 +15,7 @@
 	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
 	import { releaseMissed } from '$lib/product';
-	import { ChevronRight, Plus } from '@lucide/svelte';
+	import { Plus } from '@lucide/svelte';
 
 	let groups = $state<Group[]>([]);
 	let adminGroupIds = $state<string[]>([]);
@@ -227,11 +227,6 @@
 						<div class="product-card-meta">
 							<span class="product-price">{kronor(product.price)}</span>
 							{#if releaseMissed(product)}<ReleaseMissedPill {product} />{/if}
-							{#if product.sales_stock !== undefined}
-								<span class="muted">
-									{m.stock_available()}: {product.sales_stock}
-								</span>
-							{/if}
 							<span class="pill status-{state}">{saleStateLabel(state)}</span>
 						</div>
 						<div class="product-card-foot">
@@ -243,7 +238,6 @@
 							<span class="muted product-window">
 								{dateTime(product.sales_start)} – {dateTime(product.sales_stop)}
 							</span>
-							<ChevronRight size={16} />
 						</div>
 					</a>
 				{/each}
@@ -332,24 +326,22 @@
 	}
 	.product-card-meta {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 10px;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 6px;
 	}
 	.product-price {
 		font-weight: 700;
 	}
 	.product-card-foot {
 		display: flex;
-		align-items: center;
-		gap: 8px;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 6px;
 		font-size: 0.78rem;
 	}
 	.product-window {
-		margin-left: auto;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
+		white-space: normal;
 	}
 	.status-live {
 		border: 1px solid #3f6b4b;
