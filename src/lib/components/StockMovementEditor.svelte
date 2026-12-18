@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import {
 		createStockTransaction,
-		deleteStockTransaction,
 		listActivities,
 		listGroupProducts,
 		listGroupTree,
@@ -26,6 +25,7 @@
 	import ExportPdf from '$lib/components/ExportPdf.svelte';
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
 	import SearchSelect from '$lib/components/SearchSelect.svelte';
+	import StockReconciliation from '$lib/components/StockReconciliation.svelte';
 	import { localize, sortByLocalizedName } from '$lib/i18n';
 	import { stockKindLabel } from '$lib/stock-kinds';
 	import * as m from '$lib/paraglide/messages';
@@ -42,7 +42,7 @@
 		presetActivityId = null,
 		/**
 		 * A movement either handles the store/activities, buys from suppliers, or is a stocktake
-		 * (counted levels as signed `inventory` adjustments).
+		 * (counted levels as signed `stocktake` adjustments).
 		 */
 		mode = 'store'
 	}: {
@@ -66,7 +66,7 @@
 	const modeKinds = $derived(
 		procurement ? PROCUREMENT_KINDS : stocktake ? STOCKTAKE_KINDS : STORE_KINDS
 	);
-	/** Sold and sold-refund come from checkouts, so they are never recorded by hand here. */
+	/** Sales and their refunds come from checkouts, so they are never recorded by hand here. */
 	const CHECKOUT_KINDS: StockRecordKind[] = ['sold', 'sold-refund'];
 	/** One entry point per kind: the button creates that kind's group of rows. */
 	const addActions = $derived(
@@ -77,10 +77,15 @@
 
 	let group = $state<Group | null>(null);
 	let lines = $state<StockLine[]>([]);
-	/** Bookkeeping/product tag per product, from its first tag, shown per row. */
-	const productTagLabels = new SvelteMap<string, string>();
-	/** Product description, shown truncated between the product and its tag. */
-	const productDescriptions = new SvelteMap<string, string>();
+	/** What the rows need to know about a product, keyed by its id. */
+	type ProductInfo = {
+		name: string;
+		description: string;
+		tag: string;
+		unit: string;
+		salesStock: number | undefined;
+	};
+	const productInfo = new SvelteMap<string, ProductInfo>();
 	type SortKey = 'name' | 'tag';
 	/** No sorting until a column header is pressed; pressing it again restores insertion order. */
 	let sortKey = $state<SortKey | null>(null);
@@ -90,13 +95,6 @@
 	// svelte-ignore state_referenced_locally
 	let activityId = $state(presetActivityId ?? '');
 	let activities = $state<BriefActivity[]>([]);
-	const activityOptions = $derived([
-		{ id: '', label: m.stock_no_activity() },
-		...(activityId && !activities.some((activity) => activity.id === activityId)
-			? [{ id: activityId, label: activityId }]
-			: []),
-		...activities.map((activity) => ({ id: activity.id, label: localize(activity.title, '') }))
-	]);
 	/** `amount` is null while the field is still empty (a fresh row). */
 	type MovementRecord = { product_id: string; amount: number | null; kind: StockRecordKind };
 	let records = $state<MovementRecord[]>([]);
@@ -133,23 +131,27 @@
 	 * take-out − sold − put-back − balance + sale refunds + supplier returns − purchased.
 	 * Zero means every unit is accounted for.
 	 */
+	/** Which balance column a record kind feeds. */
+	const BALANCE_FIELDS: Partial<Record<StockRecordKind, keyof Balance>> = {
+		'take-out': 'takeOut',
+		sold: 'sold',
+		'put-back': 'putBack',
+		loss: 'balance',
+		'sold-refund': 'salesRefund',
+		'supplier-return': 'supplierReturn',
+		purchase: 'purchased'
+	};
 	const reconciliation = $derived.by(() => {
 		const byProduct = new SvelteMap<string, Balance>();
 		for (const record of records) {
 			const entry = byProduct.get(record.product_id) ?? emptyBalance();
-			const amount = record.amount ?? 0;
-			if (record.kind === 'take-out') entry.takeOut += amount;
-			if (record.kind === 'sold') entry.sold += amount;
-			if (record.kind === 'put-back') entry.putBack += amount;
-			if (record.kind === 'loss') entry.balance += amount;
-			if (record.kind === 'sold-refund') entry.salesRefund += amount;
-			if (record.kind === 'supplier-return') entry.supplierReturn += amount;
-			if (record.kind === 'purchase') entry.purchased += amount;
+			const field = BALANCE_FIELDS[record.kind];
+			if (field) entry[field] += record.amount ?? 0;
 			byProduct.set(record.product_id, entry);
 		}
 		return [...byProduct.entries()].map(([productId, entry]) => ({
 			productId,
-			name: productOptions.find((option) => option.id === productId)?.label || productId,
+			name: productInfo.get(productId)?.name || productId,
 			...entry,
 			total:
 				entry.takeOut -
@@ -173,11 +175,25 @@
 			]);
 			group = tree.find((entry) => entry.id === groupId) ?? null;
 			lines = stock;
-			productTagLabels.clear();
-			productDescriptions.clear();
+			productInfo.clear();
+			for (const line of stock) {
+				productInfo.set(line.product_id, {
+					name: localize(line.name, ''),
+					description: '',
+					tag: '',
+					unit: line.stock_unit,
+					salesStock: line.sales_stock
+				});
+			}
 			for (const product of groupProducts) {
-				productTagLabels.set(product.id, tagLabel(product, tags));
-				productDescriptions.set(product.id, localize(product.description, ''));
+				const existing = productInfo.get(product.id);
+				productInfo.set(product.id, {
+					name: existing?.name ?? localize(product.name, ''),
+					description: localize(product.description, ''),
+					tag: tagLabel(product, tags),
+					unit: existing?.unit ?? product.stock_unit,
+					salesStock: existing?.salesStock
+				});
 			}
 			activities = sortByLocalizedName(activityList, (activity) => activity.title);
 			if (movementId) {
@@ -216,9 +232,6 @@
 		return localize(tag.name, '') || tag.group_path;
 	}
 
-	const productName = $derived(
-		new SvelteMap(sortedLines.map((line) => [line.product_id, localize(line.name, '')]))
-	);
 	const collator = $derived(new Intl.Collator(getLocale(), { numeric: true, sensitivity: 'base' }));
 
 	/** Rows keep their insertion order until a header sorts them; a row without a product is last. */
@@ -235,14 +248,14 @@
 		const bySort =
 			sortKey === 'tag'
 				? collator.compare(
-						productTagLabels.get(left.record.product_id) ?? '',
-						productTagLabels.get(right.record.product_id) ?? ''
+						productInfo.get(left.record.product_id)?.tag ?? '',
+						productInfo.get(right.record.product_id)?.tag ?? ''
 					)
 				: 0;
 		if (bySort !== 0) return bySort;
 		return collator.compare(
-			productName.get(left.record.product_id) ?? '',
-			productName.get(right.record.product_id) ?? ''
+			productInfo.get(left.record.product_id)?.name ?? '',
+			productInfo.get(right.record.product_id)?.name ?? ''
 		);
 	}
 
@@ -357,19 +370,6 @@
 		records = records.filter((_, current) => current !== index);
 	}
 
-	const salesStockByProduct = $derived(
-		new SvelteMap(lines.map((line) => [line.product_id, line.sales_stock]))
-	);
-	/** Unit of the product, shown inside the amount field. */
-	const stockUnitByProduct = $derived(
-		new SvelteMap(lines.map((line) => [line.product_id, line.stock_unit]))
-	);
-
-	/** Every unit is accounted for in store movements; purchases are recorded, so their sum is not 0. */
-	function balanced(total: number): boolean {
-		return procurement ? total !== 0 : total === 0;
-	}
-
 	const nothingToRecord = $derived(procurement && reconciliation.every((row) => row.total === 0));
 
 	async function replenishSalesStock(): Promise<void> {
@@ -407,21 +407,6 @@
 		try {
 			if (existingId) await updateStockTransaction(existingId, body);
 			else await createStockTransaction(groupId, body);
-			toasts.show('success', m.backend_success());
-			await goto(resolve('/stock/[groupId]', { groupId }));
-		} catch (cause) {
-			error = frontendError(cause);
-		} finally {
-			saving = false;
-		}
-	}
-
-	async function removeMovement(): Promise<void> {
-		if (!existingId || !confirm(m.delete_stock_transaction_confirm())) return;
-		saving = true;
-		error = null;
-		try {
-			await deleteStockTransaction(existingId);
 			toasts.show('success', m.backend_success());
 			await goto(resolve('/stock/[groupId]', { groupId }));
 		} catch (cause) {
@@ -471,11 +456,17 @@
 				defaultOverrideEnglish={existingId ? undefined : false}
 				onchange={(value) => (name = value)} />
 			{#if !stocktake}
-				<SearchSelect
-					label={m.stock_moved_to_activity()}
-					value={activityId}
-					options={activityOptions}
-					onchange={(id) => (activityId = id)} />
+				<label class="field"
+					><span>{m.stock_moved_to_activity()}</span>
+					<select bind:value={activityId}>
+						<option value="">{m.stock_no_activity()}</option>
+						{#if activityId && !activities.some((activity) => activity.id === activityId)}
+							<option value={activityId}>{activityId}</option>
+						{/if}
+						{#each activities as activity (activity.id)}
+							<option value={activity.id}>{localize(activity.title, '')}</option>
+						{/each}
+					</select></label>
 			{/if}
 		</section>
 
@@ -554,10 +545,10 @@
 											onchange={(product_id) => (row.record.product_id = product_id)} />
 										<span
 											class="row-description"
-											title={productDescriptions.get(row.record.product_id) ?? ''}
-											>{productDescriptions.get(row.record.product_id) || '\u00a0'}</span>
+											title={productInfo.get(row.record.product_id)?.description ?? ''}
+											>{productInfo.get(row.record.product_id)?.description || '\u00a0'}</span>
 										<span class="pill row-tag"
-											>{productTagLabels.get(row.record.product_id) || '\u00a0'}</span>
+											>{productInfo.get(row.record.product_id)?.tag || '\u00a0'}</span>
 										<label class="field"
 											><span class="visually-hidden"
 												>{stocktake ? m.stock_counted_amount() : m.amount()}</span>
@@ -573,7 +564,7 @@
 														row.record.amount = Number.isFinite(typed) ? Math.round(typed) : null;
 													}} />
 												<span class="amount-unit" aria-hidden="true"
-													>{stockUnitByProduct.get(row.record.product_id) ?? ''}</span>
+													>{productInfo.get(row.record.product_id)?.unit ?? ''}</span>
 											</div></label>
 										<button
 											class="button-link secondary danger-button row-remove"
@@ -589,71 +580,14 @@
 		</section>
 
 		{#if reconciliation.length > 0 && !stocktake}
-			<section class="card card-pad stack">
-				<div>
-					<h2 class="section-title">{m.stock_reconciliation()}</h2>
-					<p class="muted">
-						{procurement ? m.stock_reconciliation_purchase_help() : m.stock_reconciliation_help()}
-					</p>
-				</div>
-				{#if nothingToRecord}
-					<p class="info-banner" role="status">{m.stock_reconciliation_purchase_empty()}</p>
-				{/if}
-				<div class="table-scroll">
-					<table class="data-table">
-						<thead>
-							<tr>
-								<th>{m.product()}</th>
-								{#if procurement}
-									<th class="numeric">{m.stock_refund()}</th>
-									<th class="numeric">{m.stock_purchase()}</th>
-								{:else}
-									<th class="numeric">{m.stock_take_out()}</th>
-									<th class="numeric">{m.stock_sales()}</th>
-									<th class="numeric">{m.stock_put_back()}</th>
-									<th class="numeric">{m.stock_balance()}</th>
-									<th class="numeric">{m.stock_sales_refund()}</th>
-								{/if}
-								<th class="numeric">{m.stock_available()}</th>
-								<th class="numeric">{m.stock_reconciliation_total()}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each reconciliation as row (row.productId)}
-								<tr>
-									<td>{row.name}</td>
-									{#if procurement}
-										<td class="numeric">{row.supplierReturn}</td>
-										<td class="numeric">{row.purchased}</td>
-									{:else}
-										<td class="numeric">{row.takeOut}</td>
-										<td class="numeric">{row.sold}</td>
-										<td class="numeric">{row.putBack}</td>
-										<td class="numeric">{row.balance}</td>
-										<td class="numeric">{row.salesRefund}</td>
-									{/if}
-									<td class="numeric">{salesStockByProduct.get(row.productId) ?? '∞'}</td>
-									<td class="numeric" class:stock-matches={balanced(row.total)}>
-										{row.total}
-										{#if balanced(row.total)}<span aria-hidden="true"> ✓</span>{/if}
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-				{#if procurement && existingId}
-					<div class="toolbar">
-						<button
-							class="button-link secondary"
-							type="button"
-							disabled={saving}
-							title={m.stock_replenish_help()}
-							onclick={() => void replenishSalesStock()}>{m.stock_replenish()}</button>
-					</div>
-					<p class="muted">{m.stock_replenish_help()}</p>
-				{/if}
-			</section>
+			<StockReconciliation
+				rows={reconciliation}
+				{procurement}
+				{nothingToRecord}
+				{existingId}
+				{saving}
+				available={(productId) => productInfo.get(productId)?.salesStock}
+				onreplenish={() => void replenishSalesStock()} />
 		{/if}
 
 		{#if existingId}
@@ -669,14 +603,6 @@
 		{/if}
 
 		<div class="editor-action-dock">
-			{#if existingId}
-				<button
-					class="button-link secondary"
-					type="button"
-					disabled={saving || records.length > 0}
-					title={records.length > 0 ? m.delete_stock_transaction_unavailable() : undefined}
-					onclick={() => void removeMovement()}>{m.delete_stock_transaction()}</button>
-			{/if}
 			<button class="button-link" type="submit" disabled={saving || records.length === 0}
 				>{saving ? m.saving() : m.save()}</button>
 		</div>
@@ -807,26 +733,6 @@
 	.stock-record-head {
 		color: #d0d4d1;
 		font-size: 0.87rem;
-		font-weight: 650;
-	}
-	.table-scroll {
-		overflow-x: auto;
-	}
-	.data-table {
-		width: 100%;
-		border-collapse: collapse;
-	}
-	.data-table th,
-	.data-table td {
-		text-align: left;
-		padding: 0.4rem 0.6rem;
-		border-bottom: 1px solid var(--border, #ddd);
-	}
-	.numeric {
-		text-align: right;
-	}
-	.stock-matches {
-		color: #7fb98a;
 		font-weight: 650;
 	}
 	@media (max-width: 800px) {
