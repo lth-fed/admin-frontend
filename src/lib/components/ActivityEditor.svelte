@@ -114,6 +114,8 @@
 	let visibilityGroupIds = $state<string[]>([]);
 	let savingVisibility = $state(false);
 	let activityAddons = $state<AvailableAddon[]>([]);
+	/** Each non-ticket linked product's own add-ons; activity add-ons belong to tickets only. */
+	let productAddons = $state<Record<string, AvailableAddon[]>>({});
 	const sortedAddons = $derived(sortByLocalizedName(activityAddons, (addon) => addon.name));
 	let savingTransferSettings = $state(false);
 	const baseProduct = $derived(
@@ -204,9 +206,30 @@
 			ticket_kind_id: product.id,
 			ticket_kind_name: product.name,
 			price: product.price,
-			available_addons: linkedAddons(product, activityAddons)
+			available_addons:
+				product.kind === 'ticket'
+					? linkedAddons(product, activityAddons)
+					: linkedAddons(product, productAddons[product.id] ?? [])
 		}))
 	);
+	async function refreshProductAddons(kinds: AdminProduct[]): Promise<void> {
+		const targets = kinds.filter(
+			(product) => !isVisibilityProduct(product) && product.kind !== 'ticket'
+		);
+		try {
+			const addons = await Promise.all(
+				targets.map((product) => listAddons({ productId: product.id }))
+			);
+			productAddons = Object.fromEntries(
+				targets.map((product, index) => [product.id, addons[index]])
+			);
+		} catch {
+			productAddons = {};
+		}
+	}
+	$effect(() => {
+		void refreshProductAddons(detailedTicketKinds);
+	});
 	const canDelete = $derived(
 		Boolean(id && canEdit && form.is_hidden && regularTicketKinds.length === 0)
 	);
@@ -936,7 +959,9 @@
 							{
 								...productBody(
 									kind,
-									linkedAddons(kind, activityAddons).map((addon) => addonCopies.get(addon.id)!)
+									kind.kind === 'ticket'
+										? linkedAddons(kind, activityAddons).map((addon) => addonCopies.get(addon.id)!)
+										: []
 								),
 								sales_start: release,
 								sales_stop: kind.sales_stop,
@@ -1298,6 +1323,73 @@
 								</li>{/each}
 						</ul>{/if}
 				</section>
+				<section class="card card-pad">
+					<div class="section-heading">
+						<h2 class="section-title">{m.addons()}</h2>
+						{#if canEdit}<a class="button-link" href={resolve(`/addons/new?activity=${id}`)}
+								><Plus size={17} /> {m.new_addon()}</a
+							>{/if}
+					</div>
+					<ul class="list">
+						{#each sortedAddons as addon (addon.id)}
+							{@const prices = addon.options.map((option) => option.price)}
+							{@const minPrice = prices.length ? Math.min(...prices) : 0}
+							{@const maxPrice = prices.length ? Math.max(...prices) : 0}
+							<li>
+								<div class="list-main">
+									<strong>{localize(addon.name, '').trim() || m.empty_addon()}</strong>
+									<span
+										>{m.addon_applied_ticket_kinds({
+											count: regularTicketKinds.filter((kind) =>
+												linkedAddons(kind, activityAddons).some((item) => item.id === addon.id)
+											).length
+										})} · {m.addon_alternative_count({ count: addon.options.length })} · {minPrice ===
+										maxPrice
+											? kronor(minPrice)
+											: `${kronor(minPrice)}–${kronor(maxPrice)}`}</span>
+								</div>
+								{#if canEdit}<a
+										class="button-link secondary"
+										href={resolve(`/addons/[id]?activity=${id}`, { id: addon.id })}>{m.edit()}</a
+									>{/if}
+							</li>
+						{:else}<li class="empty-state">{m.empty()}</li>{/each}
+					</ul>
+				</section>
+				<section class="card card-pad stack">
+					<h2 class="section-title">{m.visibility_access()}</h2>
+					{#if baseTicketProduct}
+						{@const baseTicketUrl = `${resolve('/products/[id]', { id: baseTicketProduct.id })}?activity=${id}`}
+						<p class="muted">{m.visibility_access_base_ticket_help()}</p>
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
+						<a class="button-link secondary" href={baseTicketUrl}>{m.edit()}</a>
+					{:else}
+						<p class="muted">{m.visibility_access_help()}</p>
+						<GroupTreePicker
+							{groups}
+							selectedIds={visibilityGroupIds}
+							disabledIds={ticketKindVisibilityGroupIds}
+							inheritDescendants
+							disabled={savingVisibility}
+							disabledTitle={m.visibility_access_from_ticket_kind()}
+							onchange={persistVisibilityGroups} />
+					{/if}
+					<div class="field">
+						<SearchSelect
+							label={m.per_user_limit()}
+							value={capacityPreset}
+							options={capacityOptions}
+							onchange={setCapacityPreset} />
+						<small>{m.per_user_limit_help()}</small>
+					</div>
+					{#if capacityPreset === 'multiple'}<label class="field"
+							><span>{m.per_user_limit_count()}</span><input
+								type="number"
+								min="2"
+								max={I32_MAX - 1}
+								bind:value={form.max_tickets_per_user} /></label
+						>{/if}
+				</section>
 				{#if canEdit && regularTicketKinds.length > 0}
 					<section class="card card-pad stack">
 						<h2 class="section-title">{m.ticket_invites()}</h2>
@@ -1374,73 +1466,6 @@
 						{/if}
 					</section>
 				{/if}
-				<section class="card card-pad">
-					<div class="section-heading">
-						<h2 class="section-title">{m.addons()}</h2>
-						{#if canEdit}<a class="button-link" href={resolve(`/addons/new?activity=${id}`)}
-								><Plus size={17} /> {m.new_addon()}</a
-							>{/if}
-					</div>
-					<ul class="list">
-						{#each sortedAddons as addon (addon.id)}
-							{@const prices = addon.options.map((option) => option.price)}
-							{@const minPrice = prices.length ? Math.min(...prices) : 0}
-							{@const maxPrice = prices.length ? Math.max(...prices) : 0}
-							<li>
-								<div class="list-main">
-									<strong>{localize(addon.name, '').trim() || m.empty_addon()}</strong>
-									<span
-										>{m.addon_applied_ticket_kinds({
-											count: regularTicketKinds.filter((kind) =>
-												linkedAddons(kind, activityAddons).some((item) => item.id === addon.id)
-											).length
-										})} · {m.addon_alternative_count({ count: addon.options.length })} · {minPrice ===
-										maxPrice
-											? kronor(minPrice)
-											: `${kronor(minPrice)}–${kronor(maxPrice)}`}</span>
-								</div>
-								{#if canEdit}<a
-										class="button-link secondary"
-										href={resolve(`/addons/[id]?activity=${id}`, { id: addon.id })}>{m.edit()}</a
-									>{/if}
-							</li>
-						{:else}<li class="empty-state">{m.empty()}</li>{/each}
-					</ul>
-				</section>
-				<section class="card card-pad stack">
-					<h2 class="section-title">{m.visibility_access()}</h2>
-					{#if baseTicketProduct}
-						{@const baseTicketUrl = `${resolve('/products/[id]', { id: baseTicketProduct.id })}?activity=${id}`}
-						<p class="muted">{m.visibility_access_base_ticket_help()}</p>
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
-						<a class="button-link secondary" href={baseTicketUrl}>{m.edit()}</a>
-					{:else}
-						<p class="muted">{m.visibility_access_help()}</p>
-						<GroupTreePicker
-							{groups}
-							selectedIds={visibilityGroupIds}
-							disabledIds={ticketKindVisibilityGroupIds}
-							inheritDescendants
-							disabled={savingVisibility}
-							disabledTitle={m.visibility_access_from_ticket_kind()}
-							onchange={persistVisibilityGroups} />
-					{/if}
-					<div class="field">
-						<SearchSelect
-							label={m.per_user_limit()}
-							value={capacityPreset}
-							options={capacityOptions}
-							onchange={setCapacityPreset} />
-						<small>{m.per_user_limit_help()}</small>
-					</div>
-					{#if capacityPreset === 'multiple'}<label class="field"
-							><span>{m.per_user_limit_count()}</span><input
-								type="number"
-								min="2"
-								max={I32_MAX - 1}
-								bind:value={form.max_tickets_per_user} /></label
-						>{/if}
-				</section>
 				{#if regularTicketKinds.length > 0}
 					<section class="card card-pad stack">
 						<h2 class="section-title">{m.transfer_groups()}</h2>
@@ -1467,6 +1492,151 @@
 							onchange={({ value }) => (form.is_hidden_for_other_admins = value)} /><span
 							>{m.hide_other_admins()}</span
 						></label>
+				</section>
+			{/if}
+
+			{#if editorTab === 'sales' && id && canEdit}
+				<section class="card card-pad stack">
+					<p class="muted">{m.activity_verifiers_help()}</p>
+					<UserList
+						title={m.activity_verifiers()}
+						items={verifiers}
+						suggestions={userSuggestions.filter((user) => !user.user_id.startsWith('email:'))}
+						allowLuId
+						addLabel={m.verifier_user_id()}
+						addText={m.grant_access()}
+						removeText={m.revoke_access()}
+						onadd={(userId) => changeVerifier(() => addActivityVerifier(id!, userId))}
+						onremove={(userId) => changeVerifier(() => removeActivityVerifier(id!, userId))} />
+				</section>
+				<SalesDevices activityId={id} activityEnd={form.time_end} canEdit />
+				<section class="card card-pad stack">
+					<div>
+						<h2 class="section-title">{m.addon_statistics()}</h2>
+						<p class="muted">{m.addon_statistics_help()}</p>
+					</div>
+					<PurchaseGrid purchases={owners} kinds={purchaseKinds} view="breakdown" />
+				</section>
+
+				<section class="card card-pad stack">
+					<div class="purchase-section-heading">
+						<div class="purchase-counts">
+							<h2 class="section-title">
+								{m.ticket_holders()} <span class="pill">{owners.length}</span>
+							</h2>
+							<span class="muted">
+								{m.verified_ticket_holders()}
+								<span class="pill">{verifiedTicketHolders}</span>
+							</span>
+						</div>
+						{#if owners.length > 0}
+							<button
+								class="button-link secondary compact"
+								type="button"
+								aria-label={m.export_all_ticket_purchasers()}
+								title={m.export_all_ticket_purchasers()}
+								onclick={() => downloadTicketPurchasersCsv(owners, purchaseKinds, userSuggestions)}>
+								<Download size={16} />
+							</button>
+						{/if}
+					</div>
+					<PurchaseGrid
+						purchases={owners}
+						kinds={purchaseKinds}
+						onRefund={refundActivityPurchase} />
+				</section>
+
+				<section class="card card-pad stack">
+					<div>
+						<h2 class="section-title">{m.resale_offers()}</h2>
+						<p class="muted">{m.resale_offers_help()}</p>
+					</div>
+					{#if resales.length === 0}
+						<p class="empty-state">{m.empty()}</p>
+					{:else}
+						<ul class="list">
+							{#each resales as resale (resale.purchase_id)}
+								<li>
+									<div class="list-main">
+										<strong>{localize(resale.product_name, '')}</strong>
+										<span>{resale.owner_name || resale.owner_id} · {kronor(resale.price)}</span>
+									</div>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</section>
+
+				<section class="card card-pad stack">
+					<h2 class="section-title">{m.memberships()}</h2>
+					<PurchaseGrid purchases={owners} kinds={purchaseKinds} {groups} view="memberships" />
+				</section>
+
+				<section class="card card-pad stack">
+					<div>
+						<h2 class="section-title">{m.sales_report()}</h2>
+						<p class="muted">{m.external_sales_help()}</p>
+					</div>
+					<div class="report-fees-field">
+						<MoneyInput
+							label={m.external_sale_fees()}
+							value={externalSaleFees}
+							optional
+							onchange={(value) => {
+								externalSaleFees = value;
+								reportError = null;
+							}} />
+					</div>
+					<div class="section-heading">
+						<h3 class="section-title">
+							{m.external_sales()} <span class="pill">{externalSales.length}</span>
+						</h3>
+						<button class="button-link secondary" type="button" onclick={addExternalSale}>
+							<Plus size={16} />
+							{m.add_external_sale()}
+						</button>
+					</div>
+					{#if externalSales.length === 0}
+						<p class="empty-state">{m.empty()}</p>
+					{:else}
+						<div class="stack">
+							{#each externalSales as sale, index (index)}
+								<div class="external-sale-row">
+									<BookkeepingCategorySelect
+										value={sale.alcohol_category}
+										options={reportCategoryOptions}
+										allowCustom
+										onchange={(alcohol_category) =>
+											updateExternalSale(index, { alcohol_category })} />
+									<MoneyInput
+										label={m.external_sale_total()}
+										value={sale.total}
+										onchange={(value) =>
+											updateExternalSale(index, {
+												total: value ?? Number.NaN
+											})} />
+									<button
+										class="icon-button danger-button"
+										type="button"
+										aria-label={m.remove()}
+										onclick={() => removeExternalSale(index)}>
+										<Trash2 size={17} />
+									</button>
+								</div>
+							{/each}
+						</div>
+					{/if}
+					{#if reportError}<p class="error-banner" role="alert">{reportError}</p>{/if}
+					<div class="toolbar">
+						<button
+							class="button-link secondary"
+							type="button"
+							disabled={reporting}
+							onclick={() => void downloadReport()}>
+							<Download size={17} />
+							{reporting ? m.downloading_report() : m.download_report()}
+						</button>
+					</div>
 				</section>
 			{/if}
 
@@ -1562,153 +1732,15 @@
 				{/if}
 			{/if}
 
-			{#if editorTab === 'sales' && id && canEdit}
-				<SalesDevices activityId={id} activityEnd={form.time_end} canEdit />
-				<section class="card card-pad stack">
-					<div>
-						<h2 class="section-title">{m.resale_offers()}</h2>
-						<p class="muted">{m.resale_offers_help()}</p>
-					</div>
-					{#if resales.length === 0}
-						<p class="empty-state">{m.empty()}</p>
-					{:else}
-						<ul class="list">
-							{#each resales as resale (resale.purchase_id)}
-								<li>
-									<div class="list-main">
-										<strong>{localize(resale.product_name, '')}</strong>
-										<span>{resale.owner_name || resale.owner_id} · {kronor(resale.price)}</span>
-									</div>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</section>
-				<section class="card card-pad stack">
-					<p class="muted">{m.activity_verifiers_help()}</p>
-					<UserList
-						title={m.activity_verifiers()}
-						items={verifiers}
-						suggestions={userSuggestions.filter((user) => !user.user_id.startsWith('email:'))}
-						allowLuId
-						addLabel={m.verifier_user_id()}
-						addText={m.grant_access()}
-						removeText={m.revoke_access()}
-						onadd={(userId) => changeVerifier(() => addActivityVerifier(id!, userId))}
-						onremove={(userId) => changeVerifier(() => removeActivityVerifier(id!, userId))} />
-				</section>
-				<section class="card card-pad stack">
-					<div>
-						<h2 class="section-title">{m.addon_statistics()}</h2>
-						<p class="muted">{m.addon_statistics_help()}</p>
-					</div>
-					<PurchaseGrid purchases={owners} kinds={purchaseKinds} view="breakdown" />
-				</section>
-
-				<section class="card card-pad stack">
-					<div class="purchase-section-heading">
-						<div class="purchase-counts">
-							<h2 class="section-title">
-								{m.ticket_holders()} <span class="pill">{owners.length}</span>
-							</h2>
-							<span class="muted">
-								{m.verified_ticket_holders()}
-								<span class="pill">{verifiedTicketHolders}</span>
-							</span>
-						</div>
-						{#if owners.length > 0}
-							<button
-								class="button-link secondary compact"
-								type="button"
-								aria-label={m.export_all_ticket_purchasers()}
-								title={m.export_all_ticket_purchasers()}
-								onclick={() => downloadTicketPurchasersCsv(owners, purchaseKinds, userSuggestions)}>
-								<Download size={16} />
-							</button>
-						{/if}
-					</div>
-					<PurchaseGrid
-						purchases={owners}
-						kinds={purchaseKinds}
-						onRefund={refundActivityPurchase} />
-				</section>
-
-				<section class="card card-pad stack">
-					<h2 class="section-title">{m.memberships()}</h2>
-					<PurchaseGrid purchases={owners} kinds={purchaseKinds} {groups} view="memberships" />
-				</section>
-
-				<section class="card card-pad stack">
-					<div>
-						<h2 class="section-title">{m.sales_report()}</h2>
-						<p class="muted">{m.external_sales_help()}</p>
-					</div>
-					<div class="report-fees-field">
-						<MoneyInput
-							label={m.external_sale_fees()}
-							value={externalSaleFees}
-							optional
-							onchange={(value) => {
-								externalSaleFees = value;
-								reportError = null;
-							}} />
-					</div>
-					<div class="section-heading">
-						<h3 class="section-title">
-							{m.external_sales()} <span class="pill">{externalSales.length}</span>
-						</h3>
-						<button class="button-link secondary" type="button" onclick={addExternalSale}>
-							<Plus size={16} />
-							{m.add_external_sale()}
-						</button>
-					</div>
-					{#if externalSales.length === 0}
-						<p class="empty-state">{m.empty()}</p>
-					{:else}
-						<div class="stack">
-							{#each externalSales as sale, index (index)}
-								<div class="external-sale-row">
-									<BookkeepingCategorySelect
-										value={sale.alcohol_category}
-										options={reportCategoryOptions}
-										allowCustom
-										onchange={(alcohol_category) =>
-											updateExternalSale(index, { alcohol_category })} />
-									<MoneyInput
-										label={m.external_sale_total()}
-										value={sale.total}
-										onchange={(value) =>
-											updateExternalSale(index, {
-												total: value ?? Number.NaN
-											})} />
-									<button
-										class="icon-button danger-button"
-										type="button"
-										aria-label={m.remove()}
-										onclick={() => removeExternalSale(index)}>
-										<Trash2 size={17} />
-									</button>
-								</div>
-							{/each}
-						</div>
-					{/if}
-					{#if reportError}<p class="error-banner" role="alert">{reportError}</p>{/if}
-					<div class="toolbar">
-						<button
-							class="button-link secondary"
-							type="button"
-							disabled={reporting}
-							onclick={() => void downloadReport()}>
-							<Download size={17} />
-							{reporting ? m.downloading_report() : m.download_report()}
-						</button>
-					</div>
-				</section>
-			{/if}
-
 			<div class="editor-action-dock">
-				<button class="button-link" type="submit" disabled={saving || uploading}
-					>{saving ? m.saving() : m.save()}</button>
+				<button
+					class="button-link secondary"
+					type="button"
+					disabled={reporting}
+					onclick={() => void downloadReport()}>
+					<Download size={17} />
+					{reporting ? m.downloading_report() : m.download_report()}
+				</button>
 				<button
 					class="button-link secondary"
 					type="button"
@@ -1717,6 +1749,8 @@
 					{#if form.is_hidden}<Eye size={17} />{:else}<EyeOff size={17} />{/if}
 					{form.is_hidden ? m.publish() : m.unpublish()}
 				</button>
+				<button class="button-link" type="submit" disabled={saving || uploading}
+					>{saving ? m.saving() : m.save()}</button>
 			</div>
 		</fieldset>
 	</form>

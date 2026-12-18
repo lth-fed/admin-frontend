@@ -170,9 +170,15 @@
 			form.bookkeeping_prices.every((price) => Number.isSafeInteger(price) && price >= 0) &&
 			bookkeepingTotal === form.price
 	);
-	/** Add-ons live on the activity's set (tickets) or on the product's own set (items). */
+	/** Add-ons live on the activity's set (tickets) or on the product's own set (everything else). */
 	const addonOwner = $derived(
-		addonActivityId ? { activityId: addonActivityId } : original ? { productId: original.id } : null
+		isTicket
+			? addonActivityId
+				? { activityId: addonActivityId }
+				: null
+			: original && form.kind !== 'questionnaire'
+				? { productId: original.id }
+				: null
 	);
 	const hasDietaryPreferences = $derived(
 		availableAddons.some((addon) => addon.is_dietary_preferences)
@@ -365,8 +371,12 @@
 				}
 			}
 			baseGroups = [];
-			addonActivityId = effectiveActivityId;
-			if (effectiveActivityId) {
+			addonActivityId = '';
+			const becomesTicket =
+				form.kind === 'ticket' ||
+				(Boolean(original) && convertToTicket && original?.kind === 'activityvisibility');
+			if (effectiveActivityId && becomesTicket) {
+				addonActivityId = effectiveActivityId;
 				const [activity, products, addons] = await Promise.all([
 					getActivity(effectiveActivityId),
 					listActivityProducts(effectiveActivityId),
@@ -394,8 +404,13 @@
 						form.sales_stop = defaultStop.toISOString();
 					}
 				}
+			} else if (becomesTicket) {
+				// A ticket without an activity has no add-on set to draw from.
+				availableAddons = [];
 			} else {
+				// Every non-ticket product only sees its own add-ons, never the activity's.
 				availableAddons = productId ? await listAddons({ productId }) : [];
+				if (original) form = productBody(original, linkedAddons(original, availableAddons));
 			}
 			if (!original && !copiedSource) {
 				const defaultTag = defaultBookkeepingTag(productTags);
@@ -1012,7 +1027,7 @@
 			</section>
 		{/if}
 
-		{#if !simplifiedView}
+		{#if !simplifiedView && form.kind !== 'questionnaire'}
 			<section class="card card-pad stack">
 				<div class="section-heading">
 					<h2>{m.addons()}</h2>
@@ -1032,19 +1047,29 @@
 					{/if}
 				</div>
 				{#each sortedAddons as addon (addon.id)}
-					<label class="switch-field">
-						<input
-							type="checkbox"
-							checked={form.addons.some((item) => item.id === addon.id)}
-							onchange={(event) => {
-								const checked = event.currentTarget.checked;
-								const remaining = form.addons.filter((item) => item.id !== addon.id);
-								update({
-									addons: checked ? [...remaining, structuredClone(addon)] : remaining
-								});
-							}} />
-						<span>{localize(addon.name)}</span>
-					</label>
+					<div class="addon-row">
+						<label class="switch-field">
+							<input
+								type="checkbox"
+								checked={form.addons.some((item) => item.id === addon.id)}
+								onchange={(event) => {
+									const checked = event.currentTarget.checked;
+									const remaining = form.addons.filter((item) => item.id !== addon.id);
+									update({
+										addons: checked ? [...remaining, structuredClone(addon)] : remaining
+									});
+								}} />
+							<span>{localize(addon.name)}</span>
+						</label>
+						{#if addonOwner}
+							<a
+								class="button-link secondary"
+								href={addonOwner.activityId
+									? resolve(`/addons/[id]?activity=${addonOwner.activityId}`, { id: addon.id })
+									: resolve(`/addons/[id]?product=${addonOwner.productId}`, { id: addon.id })}
+								>{m.edit()}</a>
+						{/if}
+					</div>
 				{:else}
 					<p class="empty-state">
 						{addonOwner ? m.empty() : m.addons_save_product_first()}
@@ -1150,6 +1175,12 @@
 	/* Keep the cards equal height, but don't spread the Lager fields down the card. */
 	.simplified-form > .stock-section {
 		align-content: start;
+	}
+	.addon-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
 	}
 	.simplified-form > :not(.details-section):not(.stock-section) {
 		grid-column: 1 / -1;

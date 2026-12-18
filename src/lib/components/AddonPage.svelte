@@ -83,10 +83,16 @@
 				canEdit = me.admin_group_ids.includes(product.group_id);
 				productList = [product];
 			}
-			const linked = productList.filter((product) => product.addon_ids.includes(id ?? ''));
-			products = productList.filter((product) => product.kind !== 'activityvisibility');
-			selectedKindIds = linked.map((product) => product.id);
-			assigned = linked.length > 0;
+			const ownerProducts = activityId
+				? productList.filter((product) => product.kind === 'ticket')
+				: productList;
+			const linked = ownerProducts.filter((product) => product.addon_ids.includes(id ?? ''));
+			products = ownerProducts;
+			// A product's own add-on is always linked to that product; only activity add-ons are assigned.
+			selectedKindIds = activityId
+				? linked.map((product) => product.id)
+				: ownerProducts.map((product) => product.id);
+			assigned = Boolean(activityId) && linked.length > 0;
 			locked = linked.some((product) => product.been_purchased);
 			addon = id
 				? (addons.find((item) => item.id === id) ?? null)
@@ -137,7 +143,8 @@
 				if (selected) linked.push(currentAddon);
 				await saveProduct(product.id, productBody(current, linked), { notify: false });
 				product.addon_ids = linked.map((entry) => entry.id);
-				assigned = products.some((item) => item.addon_ids.includes(currentAddon.id));
+				assigned =
+					Boolean(activityId) && products.some((item) => item.addon_ids.includes(currentAddon.id));
 			}
 			snapshot = serialize();
 			toasts.show('success', m.backend_success());
@@ -199,27 +206,25 @@
 			{locked}
 			{showErrors}
 			onchange={(value) => (addon = value)} />
-		<section class="card card-pad stack">
-			<h2 class="section-title">
-				{activityId ? m.addon_ticket_kinds() : m.addon_products()}
-			</h2>
-			<p class="muted">
-				{activityId ? m.addon_assignment_help() : m.addon_products_help()}
-			</p>
-			{#each sortedProducts as product (product.id)}
-				<label class="switch-field">
-					<input
-						type="checkbox"
-						checked={selectedKindIds.includes(product.id)}
-						disabled={!canEdit || saving}
-						onchange={(event) => {
-							selectedKindIds = selectedKindIds.filter((kindId) => kindId !== product.id);
-							if (event.currentTarget.checked) selectedKindIds = [...selectedKindIds, product.id];
-						}} />
-					<span>{localize(product.name)}</span>
-				</label>
-			{:else}<p class="empty-state">{m.empty()}</p>{/each}
-		</section>
+		{#if activityId}
+			<section class="card card-pad stack">
+				<h2 class="section-title">{m.addon_ticket_kinds()}</h2>
+				<p class="muted">{m.addon_assignment_help()}</p>
+				{#each sortedProducts as product (product.id)}
+					<label class="switch-field">
+						<input
+							type="checkbox"
+							checked={selectedKindIds.includes(product.id)}
+							disabled={!canEdit || saving}
+							onchange={(event) => {
+								selectedKindIds = selectedKindIds.filter((kindId) => kindId !== product.id);
+								if (event.currentTarget.checked) selectedKindIds = [...selectedKindIds, product.id];
+							}} />
+						<span>{localize(product.name)}</span>
+					</label>
+				{:else}<p class="empty-state">{m.empty()}</p>{/each}
+			</section>
+		{/if}
 		<div class="editor-action-dock">
 			<button class="button-link" type="submit" disabled={!canEdit || saving}
 				>{saving ? m.saving() : m.save()}</button>
