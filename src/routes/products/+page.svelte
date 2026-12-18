@@ -16,7 +16,7 @@
 	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
 	import { OPEN_END, releaseMissed } from '$lib/product';
-	import { ChevronRight, Plus } from '@lucide/svelte';
+	import { Plus } from '@lucide/svelte';
 
 	let groups = $state<Group[]>([]);
 	let adminGroupIds = $state<string[]>([]);
@@ -223,7 +223,6 @@
 						{/if}
 						<div class="product-card-head">
 							<strong>{localize(product.name, m.empty_product())}</strong>
-							<ChevronRight size={16} class="product-card-chevron" />
 						</div>
 						{#if description}
 							<p class="product-card-description">{description}</p>
@@ -231,11 +230,6 @@
 						<div class="product-card-meta">
 							<span class="product-price">{kronor(product.price)}</span>
 							{#if releaseMissed(product)}<ReleaseMissedPill {product} />{/if}
-							{#if product.sales_stock !== undefined}
-								<span class="muted">
-									{m.stock_available()}: {product.sales_stock}
-								</span>
-							{/if}
 							<span class="pill status-{state}">{saleStateLabel(state)}</span>
 						</div>
 						<div class="product-card-foot">
@@ -332,15 +326,6 @@
 	.product-card-head strong {
 		line-height: 1.3;
 	}
-	.product-card-chevron {
-		flex: none;
-		margin-top: 2px;
-		color: #6b716d;
-		transition: color 120ms ease;
-	}
-	.product-card:hover .product-card-chevron {
-		color: var(--accent, #7fb98a);
-	}
 	.product-card-image {
 		width: 100%;
 		aspect-ratio: 16 / 9;
@@ -360,9 +345,9 @@
 	}
 	.product-card-meta {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 10px;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 6px;
 	}
 	.product-price {
 		font-weight: 700;
@@ -370,13 +355,15 @@
 	.product-card-foot {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		align-items: flex-start;
+		gap: 6px;
 		font-size: 0.78rem;
 		padding-top: 8px;
 		border-top: 1px solid #2a2f2c;
 	}
 	.product-window {
 		line-height: 1.35;
+		white-space: normal;
 	}
 	.status-live {
 		border: 1px solid #3f6b4b;

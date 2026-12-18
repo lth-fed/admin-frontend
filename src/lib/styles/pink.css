@@ -307,12 +307,6 @@ html[data-theme='pink'] .product-card-description {
 html[data-theme='pink'] .product-card-foot {
 	border-top-color: #f0d2e0;
 }
-html[data-theme='pink'] .product-card-chevron {
-	color: #a06c84;
-}
-html[data-theme='pink'] .product-card:hover .product-card-chevron {
-	color: #c8387c;
-}
 
 /* SearchSelect (bits-ui Combobox): the dropdown is rendered inline with its own dark panel. */
 html[data-theme='pink'] .search-select .options {
