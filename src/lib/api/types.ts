@@ -84,7 +84,15 @@ export type StockRecordKind =
 	| 'balance'
 	| 'inventory';
 
-export type StockPoint = { time: string; stock_real: number };
+export type StockHistoryChange = { kind: StockRecordKind; delta: number };
+
+export type StockHistoryMovement = {
+	id: string;
+	name: Record<string, string>;
+	activity_id?: string | null;
+	time: string;
+	changes: StockHistoryChange[];
+};
 
 export type StockRecord = {
 	product_id: string;

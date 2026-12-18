@@ -17,8 +17,9 @@
 		AdminProduct,
 		BriefActivity,
 		Group,
+		StockHistoryMovement,
 		StockLine,
-		StockPoint,
+		StockRecordKind,
 		StockTransaction
 	} from '$lib/api/types';
 	import {
@@ -52,8 +53,16 @@
 	let error = $state<string | null>(null);
 	let requestToken = 0;
 	let graphProductId = $state('');
-	let graphPoints = $state<StockPoint[]>([]);
+	let graphHistory = $state<StockHistoryMovement[]>([]);
 	let loadingGraph = $state(false);
+	/** Record kinds whose delta moves the product's physical `stock_real`. */
+	const STOCK_REAL_KINDS: StockRecordKind[] = [
+		'purchase',
+		'put-back',
+		'inventory',
+		'refund',
+		'take-out'
+	];
 
 	const administrable = $derived(administrableGroups(groups, adminGroupIds));
 	const group = $derived(groups.find((entry) => entry.id === groupId) ?? null);
@@ -103,9 +112,15 @@
 	const graphProduct = $derived(
 		itemLines.find((line) => line.product_id === graphProductId) ?? itemLines[0]
 	);
-	const graphSeries = $derived(
-		graphPoints.map((point) => ({ time: point.time, value: point.stock_real }))
-	);
+	const graphSeries = $derived.by(() => {
+		let stockReal = 0;
+		return graphHistory.map((movement) => {
+			stockReal += movement.changes
+				.filter((change) => STOCK_REAL_KINDS.includes(change.kind))
+				.reduce((sum, change) => sum + change.delta, 0);
+			return { time: movement.time, value: stockReal, label: movementName(movement) };
+		});
+	});
 	const visibleTransactions = $derived(
 		showSales
 			? transactions
@@ -145,7 +160,7 @@
 	async function loadGraph(productId: string): Promise<void> {
 		loadingGraph = true;
 		try {
-			graphPoints = await getStockHistory(groupId, productId);
+			graphHistory = await getStockHistory(productId);
 		} catch (cause) {
 			error = frontendError(cause);
 		} finally {
@@ -154,11 +169,15 @@
 	}
 
 	/** An unnamed movement is listed under its activity's name, falling back to its id. */
-	function movementName(transaction: StockTransaction): string {
-		const own = localize(transaction.name, '');
+	function movementName(movement: {
+		id: string;
+		name: Record<string, string>;
+		activity_id?: string | null;
+	}): string {
+		const own = localize(movement.name, '');
 		if (own) return own;
-		const activity = activities.find((entry) => entry.id === transaction.activity_id);
-		return localize(activity?.title ?? {}, '') || transaction.id;
+		const activity = activities.find((entry) => entry.id === movement.activity_id);
+		return localize(activity?.title ?? {}, '') || movement.id;
 	}
 
 	async function loadStock(id: string): Promise<void> {

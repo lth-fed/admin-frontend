@@ -6,8 +6,8 @@
 		label,
 		unit = ''
 	}: {
-		/** Ordered oldest first. */
-		points: { time: string; value: number }[];
+		/** Ordered oldest first; every entry is one equally spaced x step. */
+		points: { time: string; value: number; label?: string }[];
 		label: string;
 		unit?: string;
 	} = $props();
@@ -18,7 +18,7 @@
 
 	const geometry = $derived.by(() => {
 		if (points.length === 0) return null;
-		const xs = points.map((point) => new Date(point.time).getTime());
+		const xs = points.map((_, index) => index);
 		const ys = points.map((point) => point.value);
 		const minX = Math.min(...xs);
 		const maxX = Math.max(...xs);
@@ -41,7 +41,12 @@
 			maxY,
 			start: points[0].time,
 			end: points[points.length - 1].time,
-			last: points[points.length - 1].value
+			last: points[points.length - 1].value,
+			markers: points.map((point, index) => ({
+				x: x(xs[index]),
+				y: y(point.value),
+				title: `${point.label ? `${point.label} · ` : ''}${dateTime(point.time)} · ${point.value}${unit}`
+			}))
 		};
 	});
 </script>
@@ -57,6 +62,10 @@
 				y2={HEIGHT - PAD.bottom} />
 			<polygon class="area" points={geometry.area} />
 			<polyline class="line" points={geometry.line} />
+			{#each geometry.markers as marker (marker.x)}
+				<circle class="point" cx={marker.x} cy={marker.y} r="2.5"
+					><title>{marker.title}</title></circle>
+			{/each}
 			<text class="axis-label" x={PAD.left - 8} y={PAD.top + 8} text-anchor="end"
 				>{geometry.maxY}{unit}</text>
 			<text class="axis-label" x={PAD.left - 8} y={HEIGHT - PAD.bottom} text-anchor="end"
@@ -88,6 +97,9 @@
 	}
 	.area {
 		fill: color-mix(in srgb, var(--accent, #7fb98a) 18%, transparent);
+	}
+	.point {
+		fill: var(--accent, #7fb98a);
 	}
 	.axis-label {
 		fill: #969d98;

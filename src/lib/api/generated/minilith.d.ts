@@ -1498,7 +1498,7 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
-	'/v0/admin/groups/{group_id}/stock-history': {
+	'/v0/admin/products/{id}/stock-history': {
 		parameters: {
 			query?: never;
 			header?: never;
@@ -1506,20 +1506,19 @@ export interface paths {
 			cookie?: never;
 		};
 		/**
-		 * The physical stock of one product over time, reconstructed from the group's stock
-		 *     movements. The last point equals the product's current `stock_real`.
+		 * Every stock movement that touched one product, oldest first, with the signed change
+		 *     it made per record kind. Accumulating the `stock_real` kinds gives the product's
+		 *     physical stock over time.
 		 * @description # Errors
 		 *
 		 *     AUTH, DB.
 		 */
 		get: {
 			parameters: {
-				query: {
-					product_id: string;
-				};
+				query?: never;
 				header?: never;
 				path: {
-					group_id: string;
+					id: string;
 				};
 				cookie?: never;
 			};
@@ -1530,7 +1529,7 @@ export interface paths {
 						[name: string]: unknown;
 					};
 					content: {
-						'application/json; charset=utf-8': components['schemas']['StockPoint'][];
+						'application/json; charset=utf-8': components['schemas']['StockHistoryMovement'][];
 					};
 				};
 				/** @description This is for user input errors. */
@@ -18405,6 +18404,25 @@ export interface components {
 			 */
 			uses_possible: number;
 		};
+		/** Net signed change of one record kind within a movement. */
+		StockHistoryChange: {
+			kind: components['schemas']['StockRecordKind'];
+			/** Format: double */
+			delta: number;
+		};
+		/** One stock movement's effect on a product, oldest first. */
+		StockHistoryMovement: {
+			/** Format: uuid */
+			id: string;
+			name: {
+				[key: string]: string;
+			};
+			/** Format: uuid */
+			activity_id?: string | null;
+			/** Format: date-time */
+			time: string;
+			changes: components['schemas']['StockHistoryChange'][];
+		};
 		/** StockLine */
 		StockLine: {
 			/** Format: uuid */
@@ -18419,13 +18437,6 @@ export interface components {
 			stock_unit: string;
 			/** Format: int64 */
 			stock_price: number;
-		};
-		/** StockPoint */
-		StockPoint: {
-			/** Format: date-time */
-			time: string;
-			/** Format: int32 */
-			stock_real: number;
 		};
 		/** StockRecord */
 		StockRecord: {

@@ -45,7 +45,7 @@ import type {
 	VoteMeetingAdmin,
 	PutStockTransaction,
 	StockLine,
-	StockPoint,
+	StockHistoryMovement,
 	StockTransaction
 } from './types';
 
@@ -413,10 +413,10 @@ export async function registerVoteClient(
 	);
 }
 
-export async function getStockHistory(groupId: string, productId: string): Promise<StockPoint[]> {
+export async function getStockHistory(productId: string): Promise<StockHistoryMovement[]> {
 	return responseData(
-		await api.GET('/v0/admin/groups/{group_id}/stock-history', {
-			params: { path: { group_id: groupId }, query: { product_id: productId } }
+		await api.GET('/v0/admin/products/{id}/stock-history', {
+			params: { path: { id: productId } }
 		})
 	);
 }
