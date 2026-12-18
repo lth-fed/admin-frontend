@@ -477,6 +477,9 @@
 	}
 	.stock-search input {
 		min-width: 12rem;
+		/* same pill shape as the product search */
+		border-radius: 999px;
+		padding: 8px 16px;
 	}
 	.sort-button {
 		padding: 0;
