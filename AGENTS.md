@@ -65,12 +65,15 @@ written to files in their project.
   remains only in `UserList.svelte`.
 
 - Editor field validation follows one pattern: `validate()` returns `{ field, message } | null`, `invalidField` holds the offending field key (a message string like `m.name_sv()`), and markup wires it to `errorSv`/`errorEn`, `error` or `class:field-error`. Never just return a message — the red border/highlight comes from `invalidField`.
-- `ProductEditor` has a visual-only reduced view: pass `showViewPicker` (used by `/products/new`) to
+- `ProductEditor` has a reduced "Alkohol" view: pass `showViewPicker` (used by `/products/new`) to
   get a segmented view picker (two icon-over-label buttons, one full-width rounded box); `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content
   and the bookkeeping tag dropdown and hides everything else. In that view Details and Lager render
-  side by side (`.simplified-form`; other sections span both columns). No behaviour is gated on it.
-  The choice is remembered per browser via `src/lib/product-view.ts` (`fed-admin:product-view`);
-  only the initial value comes from storage, the picker owns it afterwards. A new product's managing
+  side by side (`.simplified-form`; other sections span both columns). `viewChoice` is persisted
+  on the product in `ui_specialization` (`'alcohol'` = reduced; existing/copied products reload it),
+  and is remembered per browser via `src/lib/product-view.ts` (`fed-admin:product-view`); the picker
+  owns the choice after load. For non-ticket products the view drives `sales_stock`: switching to
+  alcohol sets `i32::MAX`, back to full sets `0`, and a new product created in that view starts
+  unlimited. A new product's managing
   group (`group_id`) comes from the `groupId` prop (`/products/new?group=`) or
   `resolveActiveGroup(inventoryGroupKey, …)`; `sales_target_id` still defaults to the first sales
   target, and activity/copy flows still win.
