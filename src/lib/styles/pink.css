@@ -235,6 +235,14 @@ html[data-theme='pink'] .sort-button.active {
 	color: #ce5e89;
 }
 
+/* Product history deltas need darker tones on the light surfaces. */
+html[data-theme='pink'] .history-delta.added {
+	color: #2f7a4a;
+}
+html[data-theme='pink'] .history-delta.removed {
+	color: #b23a4a;
+}
+
 /* Product editor: the segmented view picker and the unit toggle boxes are component-scoped dark. */
 html[data-theme='pink'] .view-picker {
 	border-color: #f0d2e0;
