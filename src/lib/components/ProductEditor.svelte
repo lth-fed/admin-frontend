@@ -35,7 +35,7 @@
 	import { copiedLocalizedTitle, dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import { uploadImage } from '$lib/image';
 	import * as m from '$lib/paraglide/messages';
-	import { emptyProduct, linkedAddons, productBody, releaseMissed } from '$lib/product';
+	import { OPEN_END, emptyProduct, linkedAddons, productBody, releaseMissed } from '$lib/product';
 	import { rememberProductView, storedProductView } from '$lib/product-view';
 	import { createDietaryPreferencesAddon } from '$lib/ticket-presets';
 	import {
@@ -113,7 +113,6 @@
 	let abvDraft = $state('');
 	let abvFocused = $state(false);
 	let abvInvalid = $state(false);
-	const OPEN_END = '3000-01-01T00:00:00.000Z';
 
 	const isTicket = $derived(form.kind === 'ticket');
 	/** The reduced (alcohol) view only applies to non-ticket products; ticket kinds never use it. */

@@ -59,10 +59,10 @@
 	const STOCK_REAL_KINDS: StockRecordKind[] = [
 		'purchase',
 		'put-back',
-		'inventory',
-		'refund',
+		'stocktake',
+		'supplier-return',
 		'take-out',
-		'balance'
+		'loss'
 	];
 	/** `stock_price` is micro-kr per unit; `kronor` expects öre. */
 	const MICRO_KR_PER_ORE = 10_000;
@@ -108,8 +108,8 @@
 				const entry = totals.get(record.product_id) ?? { takeOut: 0, sold: 0, putBack: 0 };
 				if (record.kind === 'take-out') entry.takeOut += record.amount;
 				if (record.kind === 'put-back') entry.putBack += record.amount;
-				if (record.kind === 'sales') entry.sold += record.amount;
-				if (record.kind === 'sales-refund') entry.sold -= record.amount;
+				if (record.kind === 'sold') entry.sold += record.amount;
+				if (record.kind === 'sold-refund') entry.sold -= record.amount;
 				totals.set(record.product_id, entry);
 			}
 		}
@@ -132,7 +132,7 @@
 			? transactions
 			: transactions.filter(
 					(transaction) =>
-						transaction.records.length !== 1 || transaction.records[0]?.kind !== 'sales'
+						transaction.records.length !== 1 || transaction.records[0]?.kind !== 'sold'
 				)
 	);
 

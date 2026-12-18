@@ -1,6 +1,9 @@
 import type { AdminProduct, AvailableAddon, PutProduct } from './api/types';
 import { serverNow } from './server-clock';
 
+/** The far-future `sales_stop` the editor writes when a product has no end to its sales window. */
+export const OPEN_END = '3000-01-01T00:00:00.000Z';
+
 /** How long after `sales_start` the backend still releases a ticket (see `product/release.rs`). */
 export const RELEASE_GRACE_MS = 5 * 60_000;
 

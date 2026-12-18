@@ -1361,6 +1361,7 @@
 								suggestions={userSuggestions.filter(
 									(user) => !user.user_id.startsWith('email:') && !user.user_id.startsWith('api:')
 								)}
+								allowLuId
 								addLabel={m.verifier_user_id()}
 								addText={m.add()}
 								removeText={m.remove()}
@@ -1670,6 +1671,7 @@
 									<BookkeepingCategorySelect
 										value={sale.alcohol_category}
 										options={reportCategoryOptions}
+										allowCustom
 										onchange={(alcohol_category) =>
 											updateExternalSale(index, { alcohol_category })} />
 									<MoneyInput

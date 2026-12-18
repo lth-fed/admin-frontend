@@ -15,7 +15,7 @@
 	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
-	import { releaseMissed } from '$lib/product';
+	import { OPEN_END, releaseMissed } from '$lib/product';
 	import { ChevronRight, Plus } from '@lucide/svelte';
 
 	let groups = $state<Group[]>([]);
@@ -209,6 +209,8 @@
 			<div class="product-grid">
 				{#each searchResults as product (product.id)}
 					{@const state = saleState(product)}
+					{@const description = localize(product.description, '').trim()}
+					{@const unlimitedWindow = product.sales_stop >= OPEN_END}
 					<a
 						class="card card-pad product-card"
 						href="{resolve('/products/[id]', { id: product.id })}?group={groupId}">
@@ -221,10 +223,11 @@
 						{/if}
 						<div class="product-card-head">
 							<strong>{localize(product.name, m.empty_product())}</strong>
+							<ChevronRight size={16} class="product-card-chevron" />
 						</div>
-						<p class="product-card-description">
-							{localize(product.description, '').trim() || m.empty()}
-						</p>
+						{#if description}
+							<p class="product-card-description">{description}</p>
+						{/if}
 						<div class="product-card-meta">
 							<span class="product-price">{kronor(product.price)}</span>
 							{#if releaseMissed(product)}<ReleaseMissedPill {product} />{/if}
@@ -241,10 +244,11 @@
 									? m.product_activity_count({ count: product.activity_ids.length })
 									: m.store_product()}
 							</span>
-							<span class="muted product-window">
-								{dateTime(product.sales_start)} – {dateTime(product.sales_stop)}
-							</span>
-							<ChevronRight size={16} />
+							{#if !unlimitedWindow}
+								<span class="muted product-window">
+									{dateTime(product.sales_start)} – {dateTime(product.sales_stop)}
+								</span>
+							{/if}
 						</div>
 					</a>
 				{/each}
@@ -291,7 +295,19 @@
 	.product-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+		align-items: start;
 		gap: 16px;
+	}
+	/* CSS masonry: supported by browsers that ship grid lanes; others keep the row grid. */
+	@supports (grid-template-rows: masonry) {
+		.product-grid {
+			grid-template-rows: masonry;
+		}
+	}
+	@supports (display: grid-lanes) {
+		.product-grid {
+			display: grid-lanes;
+		}
 	}
 	.product-card {
 		display: flex;
@@ -313,6 +329,18 @@
 		justify-content: space-between;
 		gap: 10px;
 	}
+	.product-card-head strong {
+		line-height: 1.3;
+	}
+	.product-card-chevron {
+		flex: none;
+		margin-top: 2px;
+		color: #6b716d;
+		transition: color 120ms ease;
+	}
+	.product-card:hover .product-card-chevron {
+		color: var(--accent, #7fb98a);
+	}
 	.product-card-image {
 		width: 100%;
 		aspect-ratio: 16 / 9;
@@ -329,7 +357,6 @@
 		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
-		min-height: 2.4em;
 	}
 	.product-card-meta {
 		display: flex;
@@ -342,15 +369,14 @@
 	}
 	.product-card-foot {
 		display: flex;
-		align-items: center;
-		gap: 8px;
+		flex-direction: column;
+		gap: 2px;
 		font-size: 0.78rem;
+		padding-top: 8px;
+		border-top: 1px solid #2a2f2c;
 	}
 	.product-window {
-		margin-left: auto;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
+		line-height: 1.35;
 	}
 	.status-live {
 		border: 1px solid #3f6b4b;

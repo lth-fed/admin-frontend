@@ -87,7 +87,7 @@
 		return base;
 	});
 	const optionDetails = $derived(new Map(comboOptions.map((option) => [option.id, option])));
-	const candidate = $derived(value.trim() || query.trim());
+	const candidate = $derived(value.trim());
 
 	function userId(item: string | AdminUser): string {
 		return typeof item === 'string' ? item : item.user_id;
@@ -132,7 +132,6 @@
 						placeholder={addLabel}
 						{value}
 						options={comboOptions}
-						allowCustom
 						onquery={handleQuery}
 						onchange={(id) => (value = id)}>
 						{#snippet children({ option })}

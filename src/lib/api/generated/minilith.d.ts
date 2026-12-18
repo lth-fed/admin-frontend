@@ -18728,13 +18728,13 @@ export interface components {
 		/** @enum {string} */
 		StockRecordKind:
 			| 'purchase'
-			| 'refund'
-			| 'sales'
-			| 'sales-refund'
+			| 'supplier-return'
+			| 'sold'
+			| 'sold-refund'
 			| 'take-out'
 			| 'put-back'
-			| 'balance'
-			| 'inventory';
+			| 'loss'
+			| 'stocktake';
 		/** StockTracking */
 		StockTracking: {
 			enabled: boolean;

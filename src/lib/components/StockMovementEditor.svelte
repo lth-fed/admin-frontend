@@ -55,24 +55,18 @@
 
 	const KIND_LABELS: Record<StockRecordKind, () => string> = {
 		purchase: m.stock_purchase,
-		refund: m.stock_refund,
+		'supplier-return': m.stock_refund,
 		'take-out': m.stock_take_out,
 		'put-back': m.stock_put_back,
-		sales: m.stock_sales,
-		'sales-refund': m.stock_sales_refund,
-		balance: m.stock_balance,
-		inventory: m.stock_inventory
+		sold: m.stock_sales,
+		'sold-refund': m.stock_sales_refund,
+		loss: m.stock_balance,
+		stocktake: m.stock_inventory
 	};
-	const STORE_KINDS: StockRecordKind[] = [
-		'take-out',
-		'put-back',
-		'sales',
-		'sales-refund',
-		'balance'
-	];
-	const PROCUREMENT_KINDS: StockRecordKind[] = ['purchase', 'refund'];
+	const STORE_KINDS: StockRecordKind[] = ['take-out', 'put-back', 'sold', 'sold-refund', 'loss'];
+	const PROCUREMENT_KINDS: StockRecordKind[] = ['purchase', 'supplier-return'];
 	/** A stocktake only records counted levels; the reset movement already zeroed the books. */
-	const STOCKTAKE_KINDS: StockRecordKind[] = ['inventory'];
+	const STOCKTAKE_KINDS: StockRecordKind[] = ['stocktake'];
 	// Only the initial mode matters; a stored movement decides for itself once loaded.
 	// svelte-ignore state_referenced_locally
 	let effectiveMode = $state<MovementMode>(mode);
@@ -81,8 +75,8 @@
 	const modeKinds = $derived(
 		procurement ? PROCUREMENT_KINDS : stocktake ? STOCKTAKE_KINDS : STORE_KINDS
 	);
-	/** Sales and their refunds come from checkouts, so they are never recorded by hand here. */
-	const CHECKOUT_KINDS: StockRecordKind[] = ['sales', 'sales-refund'];
+	/** Sold and sold-refund come from checkouts, so they are never recorded by hand here. */
+	const CHECKOUT_KINDS: StockRecordKind[] = ['sold', 'sold-refund'];
 	/** One entry point per kind: the button creates that kind's group of rows. */
 	const addActions = $derived(
 		modeKinds
@@ -154,11 +148,11 @@
 			const entry = byProduct.get(record.product_id) ?? emptyBalance();
 			const amount = record.amount ?? 0;
 			if (record.kind === 'take-out') entry.takeOut += amount;
-			if (record.kind === 'sales') entry.sold += amount;
+			if (record.kind === 'sold') entry.sold += amount;
 			if (record.kind === 'put-back') entry.putBack += amount;
-			if (record.kind === 'balance') entry.balance += amount;
-			if (record.kind === 'sales-refund') entry.salesRefund += amount;
-			if (record.kind === 'refund') entry.supplierReturn += amount;
+			if (record.kind === 'loss') entry.balance += amount;
+			if (record.kind === 'sold-refund') entry.salesRefund += amount;
+			if (record.kind === 'supplier-return') entry.supplierReturn += amount;
 			if (record.kind === 'purchase') entry.purchased += amount;
 			byProduct.set(record.product_id, entry);
 		}
