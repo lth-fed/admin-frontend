@@ -22,6 +22,7 @@
 	import { rememberActiveGroup, resolveActiveGroup } from '$lib/active-group';
 	import ActiveGroupPicker from '$lib/components/ActiveGroupPicker.svelte';
 	import DateTimePicker from '$lib/components/DateTimePicker.svelte';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { saveBlob } from '$lib/download';
 	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
@@ -67,6 +68,20 @@
 			(product) => product.sold > 0 || product.refunded > 0
 		)
 	);
+	const activityOptions = $derived([
+		{ id: '', label: m.purchases_all_activities() },
+		...administrableActivities.map((activity) => ({
+			id: activity.id,
+			label: localize(activity.title, '')
+		}))
+	]);
+	const productOptions = $derived([
+		{ id: '', label: m.purchases_all_products() },
+		...soldInInterval.map((product) => ({
+			id: product.product_id,
+			label: localize(product.name, '')
+		}))
+	]);
 	const sortedSold = $derived(
 		soldInInterval.filter((product) => !productId || product.product_id === productId)
 	);
@@ -267,27 +282,18 @@
 				{adminGroupIds}
 				value={groupId}
 				onchange={selectGroup} />
-			<label class="field">
-				<span>{m.purchases_activity()}</span>
-				<select
-					value={activityId}
-					disabled={administrableActivities.length === 0}
-					onchange={(event) => selectActivity(event.currentTarget.value)}>
-					<option value="">{m.purchases_all_activities()}</option>
-					{#each administrableActivities as activity (activity.id)}
-						<option value={activity.id}>{localize(activity.title, '')}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="field">
-				<span>{m.product()}</span>
-				<select bind:value={productId} disabled={soldInInterval.length === 0}>
-					<option value="">{m.purchases_all_products()}</option>
-					{#each soldInInterval as product (product.product_id)}
-						<option value={product.product_id}>{localize(product.name, '')}</option>
-					{/each}
-				</select>
-			</label>
+			<SearchSelect
+				label={m.purchases_activity()}
+				value={activityId}
+				options={activityOptions}
+				disabled={administrableActivities.length === 0}
+				onchange={selectActivity} />
+			<SearchSelect
+				label={m.product()}
+				value={productId}
+				options={productOptions}
+				disabled={soldInInterval.length === 0}
+				onchange={(id) => (productId = id)} />
 			<div class="purchase-period">
 				<DateTimePicker label={m.from()} value={start} onchange={(value) => (start = value)} />
 				<DateTimePicker label={m.to()} value={end} onchange={(value) => (end = value)} />

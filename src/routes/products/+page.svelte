@@ -12,6 +12,7 @@
 	import ActiveGroupPicker from '$lib/components/ActiveGroupPicker.svelte';
 	import ExportPdf from '$lib/components/ExportPdf.svelte';
 	import ReleaseMissedPill from '$lib/components/ReleaseMissedPill.svelte';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
 	import { releaseMissed } from '$lib/product';
@@ -54,6 +55,14 @@
 	}
 
 	const searchResults = $derived(visibleProducts.filter(matchesQuery));
+	const exportProductOptions = $derived([
+		{ id: '', label: m.choose() },
+		...visibleProducts.map((product) => ({ id: product.id, label: localize(product.name, '') }))
+	]);
+	const exportActivityOptions = $derived([
+		{ id: '', label: m.export_scope_all_activities() },
+		...activities.map((activity) => ({ id: activity.id, label: localize(activity.title, '') }))
+	]);
 
 	$effect(() => {
 		void load();
@@ -159,24 +168,16 @@
 		<section class="card card-pad stack">
 			<h2 class="section-title">{m.product_export_title()}</h2>
 			<div class="grid-2">
-				<label class="field">
-					<span>{m.product_export_product()}</span>
-					<select bind:value={exportProductId}>
-						<option value="">{m.choose()}</option>
-						{#each visibleProducts as product (product.id)}
-							<option value={product.id}>{localize(product.name, '')}</option>
-						{/each}
-					</select>
-				</label>
-				<label class="field">
-					<span>{m.export_scope_activity()}</span>
-					<select bind:value={exportActivityId}>
-						<option value="">{m.export_scope_all_activities()}</option>
-						{#each activities as activity (activity.id)}
-							<option value={activity.id}>{localize(activity.title, '')}</option>
-						{/each}
-					</select>
-				</label>
+				<SearchSelect
+					label={m.product_export_product()}
+					value={exportProductId}
+					options={exportProductOptions}
+					onchange={(id) => (exportProductId = id)} />
+				<SearchSelect
+					label={m.export_scope_activity()}
+					value={exportActivityId}
+					options={exportActivityOptions}
+					onchange={(id) => (exportActivityId = id)} />
 			</div>
 			{#if exportProductId}
 				<ExportPdf

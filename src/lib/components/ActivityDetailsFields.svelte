@@ -3,9 +3,9 @@
 	import DateTimePicker from '$lib/components/DateTimePicker.svelte';
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
 	import LocalizedMarkdownField from '$lib/components/LocalizedMarkdownField.svelte';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { localize } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
-	import { Select } from '@svar-ui/svelte-core';
 
 	let {
 		value,
@@ -83,13 +83,15 @@
 		<div class:field-error={invalidField === m.responsible_contact()} class="field">
 			<span>{m.responsible_contact()}</span>
 			<div class="contact-inputs">
-				<Select
+				<SearchSelect
+					label={m.responsible_contact()}
+					showLabel={false}
 					value={contactKind}
 					options={[
 						{ id: 'mailto', label: m.email() },
 						{ id: 'tel', label: m.telephone() }
 					]}
-					onchange={({ value: kind }) => oncontactkindchange(kind)} />
+					onchange={(kind) => oncontactkindchange(kind)} />
 				<input
 					aria-invalid={invalidField === m.responsible_contact()}
 					type={contactKind === 'mailto' ? 'email' : 'tel'}
@@ -106,12 +108,13 @@
 					<small>{m.creator_immutable()}</small>
 				</div>
 			{:else}
-				<Select
+				<SearchSelect
+					label={m.creator()}
+					showLabel={false}
 					value={value.sales_target_group_id}
 					options={creatorOptions}
 					disabled={creatorGroups.length <= 1}
-					onchange={({ value: sales_target_group_id }) =>
-						onchange({ ...value, sales_target_group_id: String(sales_target_group_id) })} />
+					onchange={(sales_target_group_id) => onchange({ ...value, sales_target_group_id })} />
 			{/if}
 		</div>
 		<div

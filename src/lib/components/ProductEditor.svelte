@@ -30,6 +30,7 @@
 	import HelpTip from '$lib/components/HelpTip.svelte';
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
 	import MoneyInput from '$lib/components/MoneyInput.svelte';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { administrableGroups, resolveActiveGroup } from '$lib/active-group';
 	import { copiedLocalizedTitle, dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import { uploadImage } from '$lib/image';
@@ -46,7 +47,7 @@
 	} from '$lib/transfer-settings';
 	import { toasts } from '$lib/toasts.svelte';
 	import { ArrowLeft, LayoutList, Plus, Trash2, Wine } from '@lucide/svelte';
-	import { Select, Switch } from '@svar-ui/svelte-core';
+	import { Switch } from '@svar-ui/svelte-core';
 
 	let {
 		id,
@@ -618,12 +619,13 @@
 				<h2>{m.product_type_and_owner()}</h2>
 				<div class="grid-2">
 					<p>{m.product_kind()}: {isTicket ? m.product_kind_ticket() : m.product_kind_normal()}</p>
-					<label class="field" class:field-error={invalidField === m.sales_target()}
-						><span>{m.sales_target()}</span>
-						<Select
+					<div class="field" class:field-error={invalidField === m.sales_target()}>
+						<SearchSelect
+							label={m.sales_target()}
 							value={form.sales_target_id}
 							options={salesTargetOptions}
-							onchange={({ value }) => update({ sales_target_id: String(value) })} /></label>
+							onchange={(id) => update({ sales_target_id: id })} />
+					</div>
 				</div>
 				{#if form.activity_ids.length === 0}
 					<p class="muted">{m.store_product()}</p>
@@ -913,12 +915,14 @@
 				</p>{/if}
 			{#each form.bookkeeping_tag_ids as tagId, index (index)}
 				<div class="bookkeeping-row" class:field-error={invalidField === m.bookkeeping()}>
-					<Select
+					<SearchSelect
+						label={m.bookkeeping_category()}
+						showLabel={false}
 						value={tagId}
 						options={productTagOptions}
-						onchange={({ value }) =>
+						onchange={(id) =>
 							setBookkeeping(
-								form.bookkeeping_tag_ids.map((item, i) => (i === index ? String(value) : item)),
+								form.bookkeeping_tag_ids.map((item, i) => (i === index ? id : item)),
 								form.bookkeeping_prices
 							)} />
 					{#if !simplifiedView}

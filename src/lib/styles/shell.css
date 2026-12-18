@@ -148,7 +148,8 @@
 	padding: 0 11px;
 	color: #abb1ad;
 }
-.locale-picker.compact select {
+.locale-picker.compact select,
+.locale-picker.compact .search-select input {
 	padding: 7px;
 	background: #242925;
 	border-color: #414843;

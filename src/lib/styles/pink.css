@@ -112,7 +112,9 @@ html[data-theme='pink'] .locale-picker.compact {
 	color: #7e4d61;
 }
 html[data-theme='pink'] .locale-picker select,
-html[data-theme='pink'] .locale-picker.compact select {
+html[data-theme='pink'] .locale-picker .search-select input,
+html[data-theme='pink'] .locale-picker.compact select,
+html[data-theme='pink'] .locale-picker.compact .search-select input {
 	border-color: #e5bcd1;
 	color: #201318;
 	background: #ffffff;

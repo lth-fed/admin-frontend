@@ -6,6 +6,7 @@
 	import { getMe, listVoteMeetings, saveLanguage } from '$lib/api/admin';
 	import { goto } from '$app/navigation';
 	import { frontendError } from '$lib/api/client';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import ToastStack from '$lib/components/ToastStack.svelte';
 	import PersonalAccountSetting from '$lib/components/PersonalAccountSetting.svelte';
 	import * as m from '$lib/paraglide/messages';
@@ -78,15 +79,13 @@
 		}
 	});
 
-	async function changeLocale(event: Event): Promise<void> {
-		const selector = event.currentTarget as HTMLSelectElement;
-		const locale = selector.value as 'en' | 'sv';
+	async function changeLocale(locale: string): Promise<void> {
+		if (locale !== 'en' && locale !== 'sv') return;
 		if (locale === getLocale()) return;
 		try {
 			if (auth.status === 'authenticated') await saveLanguage(locale);
 			await persistBrowserLocale(locale);
 		} catch (cause) {
-			selector.value = getLocale();
 			frontendError(cause);
 		}
 	}
@@ -119,13 +118,18 @@
 					type="primary block"
 					text={m.login_email()}
 					onclick={() => void auth.login(page.url.pathname)} />
-				<label class="locale-picker">
+				<div class="locale-picker">
 					<span>{m.language()}</span>
-					<select value={getLocale()} onchange={changeLocale}>
-						<option value="sv">{m.swedish()}</option>
-						<option value="en">{m.english()}</option>
-					</select>
-				</label>
+					<SearchSelect
+						label={m.language()}
+						showLabel={false}
+						value={getLocale()}
+						options={[
+							{ id: 'sv', label: m.swedish() },
+							{ id: 'en', label: m.english() }
+						]}
+						onchange={(locale) => void changeLocale(locale)} />
+				</div>
 			</section>
 		</main>
 	{:else if hasAdminGroup === null && !adminAccessError}
@@ -248,13 +252,18 @@
 				</nav>
 				<div class="sidebar-footer">
 					<PersonalAccountSetting />
-					<label class="locale-picker compact">
+					<div class="locale-picker compact">
 						<span>{m.language()}</span>
-						<select value={getLocale()} onchange={changeLocale}>
-							<option value="sv">SV</option>
-							<option value="en">EN</option>
-						</select>
-					</label>
+						<SearchSelect
+							label={m.language()}
+							showLabel={false}
+							value={getLocale()}
+							options={[
+								{ id: 'sv', label: 'SV' },
+								{ id: 'en', label: 'EN' }
+							]}
+							onchange={(locale) => void changeLocale(locale)} />
+					</div>
 					<button class="nav-button" onclick={() => void auth.logout()}>
 						<LogOut size={18} />
 						{m.logout()}

@@ -61,6 +61,7 @@
 	import MoneyInput from '$lib/components/MoneyInput.svelte';
 	import PurchaseGrid from '$lib/components/PurchaseGrid.svelte';
 	import ReleaseMissedPill from '$lib/components/ReleaseMissedPill.svelte';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import UserList from '$lib/components/UserList.svelte';
 	import { copiedLocalizedTitle, dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import { uploadImage, uploadRandomColorImage } from '$lib/image';
@@ -70,7 +71,7 @@
 	import { isVisibilityProduct, linkedAddons, productBody, releaseMissed } from '$lib/product';
 	import { defaultTransferGroups, sameGroups } from '$lib/transfer-settings';
 	import { ArrowLeft, Copy, Download, Eye, EyeOff, Plus, Send, Trash2 } from '@lucide/svelte';
-	import { Select, Switch } from '@svar-ui/svelte-core';
+	import { Switch } from '@svar-ui/svelte-core';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { toasts } from '$lib/toasts.svelte';
 	import { parseCoordinate } from '$lib/coordinates';
@@ -606,6 +607,13 @@
 			.filter((entry) => entry.buyers.length > 0)
 	);
 	const hasAnyInvites = $derived(invitesByKind.length > 0);
+	const inviteKindOptions = $derived([
+		...(hasAnyInvites ? [{ id: 'all', label: m.ticket_invites_all_kinds() }] : []),
+		...regularTicketKinds.map((product) => ({
+			id: product.id,
+			label: localize(product.name, '').trim()
+		}))
+	]);
 
 	async function loadAllTicketBuyers(): Promise<void> {
 		if (!id) return;
@@ -1295,15 +1303,11 @@
 						<h2 class="section-title">{m.ticket_invites()}</h2>
 						<p class="muted">{m.ticket_invites_help()}</p>
 						<p class="muted">{m.ticket_invites_flow_help()}</p>
-						<label class="field">
-							<span>{m.ticket_invites_kind()}</span>
-							<select bind:value={inviteKindId}>
-								{#if hasAnyInvites}<option value="all">{m.ticket_invites_all_kinds()}</option>{/if}
-								{#each regularTicketKinds as product (product.id)}
-									<option value={product.id}>{localize(product.name, '').trim()}</option>
-								{/each}
-							</select>
-						</label>
+						<SearchSelect
+							label={m.ticket_invites_kind()}
+							value={inviteKindId}
+							options={inviteKindOptions}
+							onchange={(id) => (inviteKindId = id)} />
 						{#if inviteKindId === 'all'}
 							{#if invitesByKind.length === 0}
 								<p class="muted">{m.ticket_invites_none()}</p>
@@ -1420,12 +1424,14 @@
 							disabledTitle={m.visibility_access_from_ticket_kind()}
 							onchange={persistVisibilityGroups} />
 					{/if}
-					<label class="field"
-						><span>{m.per_user_limit()}</span><small>{m.per_user_limit_help()}</small>
-						<Select
+					<div class="field">
+						<SearchSelect
+							label={m.per_user_limit()}
 							value={capacityPreset}
 							options={capacityOptions}
-							onchange={({ value }) => setCapacityPreset(String(value))} /></label>
+							onchange={setCapacityPreset} />
+						<small>{m.per_user_limit_help()}</small>
+					</div>
 					{#if capacityPreset === 'multiple'}<label class="field"
 							><span>{m.per_user_limit_count()}</span><input
 								type="number"

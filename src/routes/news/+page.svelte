@@ -22,6 +22,7 @@
 	} from '$lib/api/types';
 	import DateTimePicker from '$lib/components/DateTimePicker.svelte';
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { dateTime, localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
 	import { toasts } from '$lib/toasts.svelte';
@@ -53,6 +54,9 @@
 			groups.filter((group) => adminGroupIds.includes(group.id)),
 			(group) => group.name
 		)
+	);
+	const groupOptions = $derived(
+		availableGroups.map((group) => ({ id: group.id, label: localize(group.name, group.path) }))
 	);
 	const questionnairePosts = $derived(posts.filter((post) => post.has_questionnaire));
 	const visiblePosts = $derived(view === 'questionnaires' ? questionnairePosts : posts);
@@ -335,14 +339,15 @@
 {:else}
 	<div class="stack">
 		{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
-		<label class="field">
-			<span>{m.group()}</span>
-			<select bind:value={selectedGroupId} onchange={() => void chooseGroup()}>
-				{#each availableGroups as group (group.id)}
-					<option value={group.id}>{localize(group.name, group.path)}</option>
-				{/each}
-			</select>
-		</label>
+		<SearchSelect
+			label={m.group()}
+			value={selectedGroupId}
+			options={groupOptions}
+			onchange={(id) => {
+				if (!id) return;
+				selectedGroupId = id;
+				void chooseGroup();
+			}} />
 
 		<div class="toolbar">
 			<button

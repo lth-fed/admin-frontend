@@ -1,7 +1,7 @@
 <script lang="ts">
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import * as m from '$lib/paraglide/messages';
 
-	const CUSTOM_CATEGORY = '__custom__';
 	const STANDARD_CATEGORIES = [
 		'Vin',
 		'Öl',
@@ -30,27 +30,18 @@
 		...STANDARD_CATEGORIES,
 		...options.filter((option) => option && !standardCategoryValues.has(option))
 	]);
-	const categoryValues = $derived(new Set<string>(categories));
-	const selected = $derived(categoryValues.has(value) ? value : CUSTOM_CATEGORY);
-
-	function select(choice: string): void {
-		onchange(choice === CUSTOM_CATEGORY ? (categoryValues.has(value) ? '' : value) : choice);
-	}
+	const categoryOptions = $derived(
+		categories.map((category) => ({
+			id: category,
+			label: category === 'null' ? 'Annat' : category
+		}))
+	);
 </script>
 
-<div class="field">
-	<span>{label}</span>
-	<select value={selected} onchange={(event) => select(event.currentTarget.value)}>
-		{#each categories as category (category)}
-			<option value={category}>{category === 'null' ? 'Annat' : category}</option>
-		{/each}
-		<option value={CUSTOM_CATEGORY}>Välj annan...</option>
-	</select>
-	{#if selected === CUSTOM_CATEGORY}
-		<input
-			aria-label={m.custom_bookkeeping_category()}
-			placeholder={m.custom_bookkeeping_category()}
-			{value}
-			oninput={(event) => onchange(event.currentTarget.value)} />
-	{/if}
-</div>
+<SearchSelect
+	{label}
+	{value}
+	options={categoryOptions}
+	allowCustom
+	placeholder={`${m.custom_bookkeeping_category()}…`}
+	{onchange} />

@@ -105,6 +105,13 @@
 	// svelte-ignore state_referenced_locally
 	let activityId = $state(presetActivityId ?? '');
 	let activities = $state<BriefActivity[]>([]);
+	const activityOptions = $derived([
+		{ id: '', label: m.stock_no_activity() },
+		...(activityId && !activities.some((activity) => activity.id === activityId)
+			? [{ id: activityId, label: activityId }]
+			: []),
+		...activities.map((activity) => ({ id: activity.id, label: localize(activity.title, '') }))
+	]);
 	/** `amount` is null while the field is still empty (a fresh row). */
 	type MovementRecord = { product_id: string; amount: number | null; kind: StockRecordKind };
 	let records = $state<MovementRecord[]>([]);
@@ -479,17 +486,11 @@
 				defaultOverrideEnglish={existingId ? undefined : false}
 				onchange={(value) => (name = value)} />
 			{#if !stocktake}
-				<label class="field"
-					><span>{m.stock_moved_to_activity()}</span>
-					<select bind:value={activityId}>
-						<option value="">{m.stock_no_activity()}</option>
-						{#if activityId && !activities.some((activity) => activity.id === activityId)}
-							<option value={activityId}>{activityId}</option>
-						{/if}
-						{#each activities as activity (activity.id)}
-							<option value={activity.id}>{localize(activity.title, '')}</option>
-						{/each}
-					</select></label>
+				<SearchSelect
+					label={m.stock_moved_to_activity()}
+					value={activityId}
+					options={activityOptions}
+					onchange={(id) => (activityId = id)} />
 			{/if}
 		</section>
 

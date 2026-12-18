@@ -378,7 +378,7 @@
 	"api_users": "API-användare",
 	"api_user_help": "Skapa en integrationsanvändare som tillhör den här gruppen. API-nyckeln visas en gång.",
 	"api_user_id": "Namn",
-	"api_user_email": "E-post",
+	"api_user_email": "E-postadress till ansvarig",
 	"create_api_user": "Skapa API-användare",
 	"api_key_created": "API-nyckel (kopiera nu):",
 	"views": "{count} visningar",

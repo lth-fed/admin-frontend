@@ -1,18 +1,12 @@
 <script lang="ts">
 	import type { AdminUser } from '$lib/api/types';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { noAutofill } from '$lib/no-autofill';
 	import * as m from '$lib/paraglide/messages';
-	import { Combo } from '@svar-ui/svelte-core';
-	import type { Component, Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	type UserOption = { id: string; label: string; user: AdminUser; createUserId?: string };
-	const UserCombo = Combo as Component<{
-		value?: string;
-		options?: UserOption[];
-		clear?: boolean;
-		children?: Snippet<[{ option: UserOption }]>;
-	}>;
 	let {
 		title,
 		count,
@@ -50,40 +44,50 @@
 	} & HTMLAttributes<EventTarget> = $props();
 	let value = $state('');
 	let query = $state('');
+	let resetKey = $state(0);
 	let busy = $state(false);
 	const userOptions = $derived(
 		suggestions.map((user) => ({
 			id: user.user_id,
-			// Combo resolves typed text back to an option by label. Include the
-			// stable ID so equal display names do not collapse to the first user.
 			label: `${user.name ?? user.user_id} · ${user.user_id}`,
 			user
 		}))
 	);
 	const comboOptions = $derived.by(() => {
 		const search = query.trim();
-		if (!search) return userOptions;
-		const email = search.replace(/^email:/, '');
-		const userId =
-			allowEmailInvite && /^\S+@\S+\.\S+$/.test(email)
-				? `email:${email}`
-				: allowLuId && !search.includes('@')
-					? search.includes(':')
-						? search
-						: `lund-university:${search}`
-					: undefined;
-		if (!userId || userOptions.some((option) => option.id === userId)) return userOptions;
-		return [
-			...userOptions,
-			{
-				id: userId,
-				label: `${m.add_user_suggestion({ id: userId })} · ${userId}`,
-				user: { user_id: userId },
-				createUserId: userId
+		const base: UserOption[] = [];
+		if (search) {
+			const email = search.replace(/^email:/, '');
+			const userId =
+				allowEmailInvite && /^\S+@\S+\.\S+$/.test(email)
+					? `email:${email}`
+					: allowLuId && !search.includes('@')
+						? search.includes(':')
+							? search
+							: `lund-university:${search}`
+						: undefined;
+			if (userId && !userOptions.some((option) => option.id === userId)) {
+				base.push({
+					id: userId,
+					label: `${m.add_user_suggestion({ id: userId })} · ${userId}`,
+					user: { user_id: userId },
+					createUserId: userId
+				});
 			}
-		];
+		}
+		base.unshift(...userOptions);
+		if (value && !base.some((option) => option.id === value)) {
+			base.push({
+				id: value,
+				label: `${m.add_user_suggestion({ id: value })} · ${value}`,
+				user: { user_id: value },
+				createUserId: value
+			});
+		}
+		return base;
 	});
-	const trimmedValue = $derived(value.trim());
+	const optionDetails = $derived(new Map(comboOptions.map((option) => [option.id, option])));
+	const candidate = $derived(value.trim() || query.trim());
 
 	function userId(item: string | AdminUser): string {
 		return typeof item === 'string' ? item : item.user_id;
@@ -94,19 +98,22 @@
 	}
 
 	async function add(): Promise<void> {
-		if (!trimmedValue) return;
+		const entry = candidate;
+		if (!entry) return;
 		busy = true;
 		try {
-			await onadd(trimmedValue);
+			await onadd(entry);
 			value = '';
 			query = '';
+			resetKey += 1;
 		} finally {
 			busy = false;
 		}
 	}
 
-	function captureQuery(event: Event): void {
-		if (event.target instanceof HTMLInputElement) query = event.target.value;
+	function handleQuery(next: string): void {
+		query = next;
+		if (next.trim()) value = '';
 	}
 </script>
 
@@ -115,24 +122,35 @@
 		{title}
 		{#if count !== undefined}<span class="pill">{count}</span>{/if}
 	</h3>
-	{#if showAdd && !readonly}<div class="toolbar" oninput={captureQuery}>
+	{#if showAdd && !readonly}<div class="toolbar">
 			<label class="field" style="flex: 1" use:noAutofill>
 				<span>{addLabel}</span>
-				<UserCombo bind:value options={comboOptions} clear>
-					{#snippet children({ option })}
-						<div class="combo-user">
-							<strong
-								>{option.createUserId
-									? m.add_user_suggestion({ id: option.createUserId })
-									: (option.user.name ?? option.id)}</strong
-							><code>{option.id}</code>
-						</div>
-					{/snippet}
-				</UserCombo>
+				{#key resetKey}
+					<SearchSelect
+						label={addLabel}
+						showLabel={false}
+						placeholder={addLabel}
+						{value}
+						options={comboOptions}
+						allowCustom
+						onquery={handleQuery}
+						onchange={(id) => (value = id)}>
+						{#snippet children({ option })}
+							{@const entry = optionDetails.get(option.id)}
+							<div class="combo-user">
+								<strong
+									>{entry?.createUserId
+										? m.add_user_suggestion({ id: entry.createUserId })
+										: (entry?.user.name ?? option.id)}</strong
+								><code>{option.id}</code>
+							</div>
+						{/snippet}
+					</SearchSelect>
+				{/key}
 			</label><button
 				class="button-link secondary"
 				type="button"
-				disabled={busy || !trimmedValue}
+				disabled={busy || !candidate}
 				onclick={() => void add()}>{addText}</button>
 		</div>{/if}
 	{#if items.length === 0}<p class="muted">{m.empty()}</p>{:else}<ul class="list">

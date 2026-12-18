@@ -4,6 +4,7 @@
 	import { frontendError } from '$lib/api/client';
 	import type { Group, VoteMeeting } from '$lib/api/types';
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
 	import { toasts } from '$lib/toasts.svelte';
@@ -24,6 +25,9 @@
 			groups.filter((group) => adminGroupIds.includes(group.id)),
 			(group) => group.name
 		)
+	);
+	const groupOptions = $derived(
+		availableGroups.map((group) => ({ id: group.id, label: localize(group.name, group.path) }))
 	);
 
 	onMount(async () => {
@@ -80,15 +84,15 @@
 {:else}
 	<div class="stack">
 		{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
-		<label class="field"
-			><span>{m.group()}</span>
-			<select
-				bind:value={selectedGroupId}
-				onchange={() => selectedGroupId && void refresh(selectedGroupId)}>
-				{#each availableGroups as group (group.id)}
-					<option value={group.id}>{localize(group.name, group.path)}</option>
-				{/each}
-			</select></label>
+		<SearchSelect
+			label={m.group()}
+			value={selectedGroupId}
+			options={groupOptions}
+			onchange={(id) => {
+				if (!id) return;
+				selectedGroupId = id;
+				void refresh(id);
+			}} />
 
 		<section class="card card-pad stack">
 			<h2 class="section-title">{m.vote_meetings()}</h2>

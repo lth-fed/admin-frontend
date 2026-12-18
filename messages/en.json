@@ -378,7 +378,7 @@
 	"api_users": "API users",
 	"api_user_help": "Create an integration user that belongs to this group. The API key is shown once.",
 	"api_user_id": "Name",
-	"api_user_email": "Email",
+	"api_user_email": "Email address of the responsible person",
 	"create_api_user": "Create API user",
 	"api_key_created": "API key (copy it now):",
 	"views": "{count} views",

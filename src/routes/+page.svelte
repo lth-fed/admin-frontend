@@ -11,6 +11,7 @@
 	import { frontendError } from '$lib/api/client';
 	import type { ActivityHostInvite, BriefActivity, Group } from '$lib/api/types';
 	import GroupTreePicker from '$lib/components/GroupTreePicker.svelte';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { createCalendarWords, dateTime, isoWeekNumber, localize, shortDate } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
@@ -20,7 +21,7 @@
 		type CalendarEvent,
 		type CalendarInstanceApi
 	} from '@svar-ui/svelte-calendar';
-	import { Locale as CalendarLocale, Select } from '@svar-ui/svelte-core';
+	import { Locale as CalendarLocale } from '@svar-ui/svelte-core';
 	import { Check, ChevronLeft, ChevronRight, Plus, Users, X } from '@lucide/svelte';
 	import { SvelteDate, SvelteSet } from 'svelte/reactivity';
 
@@ -366,14 +367,18 @@
 <div class="toolbar between" style="margin-bottom: 14px">
 	<div class="grid grid-cols-2 items-center">
 		<button class="button-link secondary" onclick={() => navigate('now')}>{m.today()}</button>
-		<Select
-			value={currentView}
-			options={[
-				{ id: 'month', label: m.month() },
-				{ id: 'week', label: m.week() },
-				{ id: 'day', label: m.day() }
-			]}
-			onchange={({ value }) => changeView(value)} />
+		<div class="calendar-view-select">
+			<SearchSelect
+				label={m.calendar()}
+				showLabel={false}
+				value={currentView}
+				options={[
+					{ id: 'month', label: m.month() },
+					{ id: 'week', label: m.week() },
+					{ id: 'day', label: m.day() }
+				]}
+				onchange={(id) => changeView(id)} />
+		</div>
 	</div>
 	<div class="calendar-period-navigation">
 		<button

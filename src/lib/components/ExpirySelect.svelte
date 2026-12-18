@@ -1,5 +1,6 @@
 <script lang="ts">
 	import DateTimePicker from '$lib/components/DateTimePicker.svelte';
+	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { addMonths, untilFor, type ExpiryPreset } from '$lib/expiry';
 	import * as m from '$lib/paraglide/messages';
 	import { onMount } from 'svelte';
@@ -55,20 +56,14 @@
 	// Publish the initial choice so the parent never has to guess a default.
 	onMount(() => emit());
 
-	function choose(value: ExpiryPreset): void {
-		preset = value;
+	function choose(value: string): void {
+		preset = value as ExpiryPreset;
 		touched = true;
 		emit();
 	}
 </script>
 
-<label class="field"
-	><span>{label}</span>
-	<select value={preset} onchange={(event) => choose(event.currentTarget.value as ExpiryPreset)}>
-		{#each options as option (option.id)}
-			<option value={option.id}>{option.label}</option>
-		{/each}
-	</select></label>
+<SearchSelect {label} value={preset} {options} onchange={choose} />
 {#if preset === 'custom'}
 	<DateTimePicker
 		label={m.sales_device_until_custom()}
