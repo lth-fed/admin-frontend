@@ -6,8 +6,6 @@
 		deleteProduct,
 		getMe,
 		getProduct,
-		listActivities,
-		unlinkActivityItem,
 		getActivity,
 		listActivityProducts,
 		listAddons,
@@ -24,7 +22,6 @@
 		AdminProductTag,
 		AdminSalesTarget,
 		AvailableAddon,
-		BriefActivity,
 		Group,
 		PutProduct
 	} from '$lib/api/types';
@@ -175,16 +172,8 @@
 		availableAddons.some((addon) => addon.is_dietary_preferences)
 	);
 	const dirty = $derived(savedSnapshot !== '' && serialize() !== savedSnapshot);
-	/** Activities the product is linked to, with titles, to explain the link and allow removing it. */
-	let activityTitles = $state<BriefActivity[]>([]);
-	const linkedActivities = $derived(
-		form.activity_ids.map((activityId) => ({
-			id: activityId,
-			title: activityTitles.find((activity) => activity.id === activityId)?.title ?? {}
-		}))
-	);
-	/** Where the back button goes: the activity this product belongs to, if any. */
-	const backActivityId = $derived(activityId || (form.activity_ids[0] ?? ''));
+	/** Where the back button goes: the activity for ticket kinds, otherwise the products page. */
+	const backActivityId = $derived(isTicket ? activityId || (form.activity_ids[0] ?? '') : '');
 	/** Picture shown for the current image id (either the stored one or a fresh upload). */
 	const imageUrl = $derived(
 		original?.image_url && original.image_id === form.image_id ? original.image_url : null
@@ -318,14 +307,12 @@
 		loading = true;
 		error = null;
 		try {
-			const [groupTree, targets, tags, briefs, me] = await Promise.all([
+			const [groupTree, targets, tags, me] = await Promise.all([
 				listGroupTree(),
 				listSalesTargets(),
 				listProductTags(),
-				listActivities(),
 				getMe()
 			]);
-			activityTitles = briefs;
 			groups = groupTree;
 			salesTargets = targets;
 			productTags = tags;
@@ -448,20 +435,6 @@
 			error = frontendError(cause);
 		} finally {
 			input.value = '';
-		}
-	}
-
-	/** Unlinks the product from the activity right away; existing purchases stay untouched. */
-	async function unlinkActivity(linkedActivityId: string): Promise<void> {
-		if (!id || !confirm(m.product_unlink_activity_confirm())) return;
-		error = null;
-		try {
-			await unlinkActivityItem(linkedActivityId, id);
-			update({ activity_ids: form.activity_ids.filter((item) => item !== linkedActivityId) });
-			original = original ? { ...original, activity_ids: form.activity_ids } : original;
-			savedSnapshot = serialize();
-		} catch (cause) {
-			error = frontendError(cause);
 		}
 	}
 
@@ -643,27 +616,8 @@
 							options={salesTargetOptions}
 							onchange={({ value }) => update({ sales_target_id: String(value) })} /></label>
 				</div>
-				{#if linkedActivities.length === 0}
+				{#if form.activity_ids.length === 0}
 					<p class="muted">{m.store_product()}</p>
-				{:else}
-					<ul class="list">
-						{#each linkedActivities as activity (activity.id)}
-							<li>
-								<div class="list-main">
-									<strong>{localize(activity.title, '') || activity.id}</strong>
-								</div>
-								{#if id && !isTicket}
-									<button
-										class="button-link secondary danger-button"
-										type="button"
-										disabled={saving}
-										onclick={() => void unlinkActivity(activity.id)}>
-										{m.product_unlink_activity()}
-									</button>
-								{/if}
-							</li>
-						{/each}
-					</ul>
 				{/if}
 			</section>
 		{/if}

@@ -291,6 +291,10 @@ a {
 	color: #d5aaa6;
 	background: #2d2221;
 }
+.pill.refunded {
+	color: #d5aaa6;
+	background: #2d2221;
+}
 .pill.release-missed {
 	color: #f0c36d;
 	background: #3a2c14;

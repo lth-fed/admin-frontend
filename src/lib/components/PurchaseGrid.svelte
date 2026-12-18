@@ -68,37 +68,48 @@
 		return userLabel(id, ownerNamesById.get(id));
 	}
 
+	/** The selected options of a purchased add-on paired with the prices they were sold for. */
+	function selectedOptionPrices(
+		answer: PurchasedTicket['addons'][number]
+	): { idx: number; price: number }[] {
+		return answer.selected_options.map((idx, position) => ({
+			idx,
+			price: answer.selected_options_prices[position] ?? 0
+		}));
+	}
+
+	/** What the sale brought the sales target group; price edits and resales don't change it. */
 	function purchasePrice(ticket: PurchasedTicket): number {
-		const kind = kindsById.get(ticket.ticket_kind_id);
-		if (!kind) return 0;
-		return (
-			kind.price +
-			ticket.addons.reduce((sum, answer) => {
-				const addon = kind.available_addons.find((item) => item.id === answer.addon_id);
-				return (
-					sum +
-					(addon?.options
-						.filter((option) => answer.selected_options.includes(option.idx))
-						.reduce((optionSum, option) => optionSum + option.price, 0) ?? 0)
-				);
-			}, 0)
+		return ticket.addons.reduce(
+			(sum, answer) => sum + answer.selected_options_prices.reduce((prices, p) => prices + p, 0),
+			0
 		);
+	}
+
+	/** The price snapshotted in the base-price add-on, falling back to the whole purchase. */
+	function basePrice(ticket: PurchasedTicket): number {
+		const base = ticket.addons.find((answer) => answer.is_base_price);
+		return base?.selected_options_prices[0] ?? purchasePrice(ticket);
 	}
 
 	function ticketChildren(ticket: PurchasedTicket, kind: PurchaseKind): IRow[] {
 		return ticket.addons.flatMap((answer) => {
+			if (answer.is_base_price) return [];
 			const addon = kind.available_addons.find((item) => item.id === answer.addon_id);
 			if (!addon) return [];
-			const selected = addon.options.filter((option) =>
-				answer.selected_options.includes(option.idx)
-			);
-			const rows: IRow[] = selected.map((option) => ({
-				id: `${ticket.id}:option:${addon.id}:${option.idx}`,
-				item: `${localize(addon.name)}: ${localize(option.name)}`,
-				type: m.addon_option(),
-				count: 1,
-				total: kronor(option.price)
-			}));
+			const rows: IRow[] = selectedOptionPrices(answer).flatMap(({ idx, price }) => {
+				const option = addon.options.find((item) => item.idx === idx);
+				if (!option) return [];
+				return [
+					{
+						id: `${ticket.id}:option:${addon.id}:${option.idx}`,
+						item: `${localize(addon.name)}: ${localize(option.name)}`,
+						type: m.addon_option(),
+						count: 1,
+						total: kronor(price)
+					}
+				];
+			});
 			if (answer.selected_text.trim()) {
 				rows.push({
 					id: `${ticket.id}:text:${addon.id}`,
@@ -170,18 +181,20 @@
 				buyers: [],
 				total: 0
 			};
-			base.total += kind.price;
+			const price = basePrice(ticket);
+			base.total += price;
 			base.buyers.push({
 				id: `${base.id}:buyer:${ticket.id}`,
 				item: ownerLabel(ticket.owner_id),
 				ticketKind: localize(kind.ticket_kind_name),
 				type: m.ticket_holder(),
 				count: 1,
-				total: kronor(kind.price)
+				total: kronor(price)
 			});
 			baseKinds.set(kind.ticket_kind_id, base);
 
 			for (const answer of ticket.addons) {
+				if (answer.is_base_price) continue;
 				const addon = kind.available_addons.find((item) => item.id === answer.addon_id);
 				if (!addon) continue;
 				const addonKey = normalizedName(addon.name);
@@ -194,9 +207,9 @@
 					total: 0,
 					answers: new SvelteMap<string, Breakdown>()
 				};
-				for (const option of addon.options.filter((item) =>
-					answer.selected_options.includes(item.idx)
-				)) {
+				for (const { idx, price: optionPrice } of selectedOptionPrices(answer)) {
+					const option = addon.options.find((item) => item.idx === idx);
+					if (!option) continue;
 					const optionKey = `option:${normalizedName(option.name)}`;
 					const optionRow = addonRow.answers.get(optionKey) ?? {
 						id: `${addonRow.id}:option:${optionKey}`,
@@ -205,17 +218,17 @@
 						buyers: [],
 						total: 0
 					};
-					optionRow.total += option.price;
+					optionRow.total += optionPrice;
 					optionRow.buyers.push({
 						id: `${optionRow.id}:buyer:${ticket.id}`,
 						item: ownerLabel(ticket.owner_id),
 						ticketKind: localize(kind.ticket_kind_name),
 						type: m.ticket_holder(),
 						count: 1,
-						total: kronor(option.price)
+						total: kronor(optionPrice)
 					});
 					addonRow.answers.set(optionKey, optionRow);
-					addonRow.total += option.price;
+					addonRow.total += optionPrice;
 				}
 				const selectedText = answer.selected_text.trim();
 				if (selectedText) {

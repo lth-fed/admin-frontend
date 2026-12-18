@@ -291,9 +291,15 @@ export async function listProductTags(): Promise<AdminProductTag[]> {
 
 export async function createExternalUser(body: {
 	name: string;
-	group_ids: string[];
+	activity_id: string;
+	product_id: string;
 }): Promise<CreatedUser> {
-	return responseData(await api.POST('/v0/admin/external-users', { body }));
+	return responseData(
+		await api.POST('/v0/admin/external-users', {
+			// The generated schema lags until the backend is restarted and types are regenerated.
+			body: body as unknown as components['schemas']['CreateExternalUser']
+		})
+	);
 }
 
 export async function listVoteMeetings(groupId?: string): Promise<VoteMeeting[]> {

@@ -7,19 +7,11 @@ function csvCell(value: string): string {
 	return `"${value.replaceAll('"', '""')}"`;
 }
 
-function purchaseAmount(ticket: PurchasedTicket, kind: PurchaseKind | undefined): number {
-	if (!kind) return 0;
-	return (
-		kind.price +
-		ticket.addons.reduce((sum, answer) => {
-			const addon = kind.available_addons.find((item) => item.id === answer.addon_id);
-			return (
-				sum +
-				(addon?.options
-					.filter((option) => answer.selected_options.includes(option.idx))
-					.reduce((optionSum, option) => optionSum + option.price, 0) ?? 0)
-			);
-		}, 0)
+/** What the sale brought the sales target group; price edits and resales don't change it. */
+function purchaseAmount(ticket: PurchasedTicket): number {
+	return ticket.addons.reduce(
+		(sum, answer) => sum + answer.selected_options_prices.reduce((prices, p) => prices + p, 0),
+		0
 	);
 }
 
@@ -56,7 +48,7 @@ export function downloadTicketPurchasersCsv(
 				ticket.owner_name,
 				ticket.owner_id,
 				kind ? localize(kind.ticket_kind_name) : '',
-				sek(purchaseAmount(ticket, kind))
+				sek(purchaseAmount(ticket))
 			]
 				.map(csvCell)
 				.join(',');

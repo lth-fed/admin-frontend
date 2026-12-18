@@ -53,7 +53,6 @@
 	import ActivityDetailsFields from '$lib/components/ActivityDetailsFields.svelte';
 	import ActivityLocationFields from '$lib/components/ActivityLocationFields.svelte';
 	import SalesDevices from '$lib/components/SalesDevices.svelte';
-	import ExportPdf from '$lib/components/ExportPdf.svelte';
 	import ActivityTabs from '$lib/components/ActivityTabs.svelte';
 	import BookkeepingCategorySelect from '$lib/components/BookkeepingCategorySelect.svelte';
 	import GroupIcon from '$lib/components/GroupIcon.svelte';
@@ -589,6 +588,15 @@
 	let inviteKindId = $state('all');
 	let ticketBuyersByKind = $state<Record<string, TicketBuyer[]>>({});
 	const inviteKind = $derived(regularTicketKinds.find((kind) => kind.id === inviteKindId));
+	/** Spots left for non-external buyers in the selected kind (see the capacity bar). */
+	const inviteKindPublicRemaining = $derived.by(() => {
+		const kind = inviteKind;
+		if (!kind || kind.sales_stock === undefined) return null;
+		return Math.max(kind.sales_stock - (kind.unreserved_invites ?? 0), 0);
+	});
+	const inviteKindLowSpots = $derived(
+		inviteKindPublicRemaining !== null && inviteKindPublicRemaining <= 1
+	);
 	const ticketBuyers = $derived(
 		inviteKind && inviteKindId !== 'all' ? (ticketBuyersByKind[inviteKindId] ?? []) : []
 	);
@@ -623,16 +631,23 @@
 
 	let externalName = $state('');
 
-	/** Creates an anonymous person in the activity's sales group and invites them to the kind. */
+	/** Creates an anonymous person and invites them to the selected ticket kind. */
 	async function inviteAnonymous(): Promise<void> {
 		const kind = inviteKind;
 		if (!id || !kind || !externalName.trim()) return;
+		if (
+			inviteKindLowSpots &&
+			!confirm(
+				m.ticket_invites_external_low_spots_confirm({ count: inviteKindPublicRemaining ?? 0 })
+			)
+		)
+			return;
 		await changeInvites(async () => {
-			const created = await createExternalUser({
+			await createExternalUser({
 				name: externalName.trim(),
-				group_ids: [form.sales_target_group_id]
+				activity_id: id,
+				product_id: kind.id
 			});
-			await inviteTicketBuyer(id!, kind.id, created.user_id);
 			externalName = '';
 		});
 	}
@@ -1313,6 +1328,11 @@
 						{:else if inviteKind}
 							<div class="stack">
 								<p class="muted">{m.ticket_invites_external_help()}</p>
+								{#if inviteKindLowSpots}
+									<p class="warning-banner" role="alert">
+										{m.ticket_invites_external_low_spots({ count: inviteKindPublicRemaining ?? 0 })}
+									</p>
+								{/if}
 								<div class="grid-2">
 									<label class="field"
 										><span>{m.external_user_name()}</span>
@@ -1537,15 +1557,6 @@
 
 			{#if editorTab === 'sales' && id && canEdit}
 				<SalesDevices activityId={id} activityEnd={form.time_end} canEdit />
-				<section class="card card-pad stack">
-					<h2 class="section-title">{m.sales()}</h2>
-					<p class="muted">{m.sales_export_help()}</p>
-					<ExportPdf
-						kind="sales"
-						groupId={form.sales_target_group_id}
-						activityId={id}
-						fileName={`sales-activity-${id}.pdf`} />
-				</section>
 				<section class="card card-pad stack">
 					<div>
 						<h2 class="section-title">{m.resale_offers()}</h2>

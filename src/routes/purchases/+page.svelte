@@ -33,6 +33,8 @@
 	let groupId = $state('');
 	// Empty means the whole group; otherwise only that activity's sales.
 	let activityId = $state('');
+	// Empty means every product in scope; filters the tables and the exported report alike.
+	let productId = $state('');
 	let start = $state(new Date(Date.now() - 30 * 86_400_000).toISOString());
 	let end = $state(new Date(Date.now() + 86_400_000).toISOString());
 	let sold = $state<SoldProduct[]>([]);
@@ -60,10 +62,16 @@
 			(activity) => activity.title
 		)
 	);
-	const sortedSold = $derived(
+	const soldInInterval = $derived(
 		sortByLocalizedName(sold, (product) => product.name).filter(
 			(product) => product.sold > 0 || product.refunded > 0
 		)
+	);
+	const sortedSold = $derived(
+		soldInInterval.filter((product) => !productId || product.product_id === productId)
+	);
+	const visiblePurchases = $derived(
+		productId ? purchases.filter((purchase) => purchase.product_id === productId) : purchases
 	);
 
 	onMount(() => {
@@ -120,6 +128,7 @@
 			if (token !== requestToken) return;
 			sold = summary;
 			purchases = rows;
+			if (productId && !summary.some((product) => product.product_id === productId)) productId = '';
 		} catch (cause) {
 			if (token === requestToken) error = frontendError(cause);
 		} finally {
@@ -130,7 +139,13 @@
 	function selectGroup(id: string): void {
 		groupId = id;
 		activityId = '';
+		productId = '';
 		rememberActiveGroup('purchases', id);
+	}
+
+	function selectActivity(id: string): void {
+		activityId = id;
+		productId = '';
 	}
 
 	async function downloadReport(): Promise<void> {
@@ -140,9 +155,17 @@
 			const blob = await downloadGroupSales(groupId, {
 				start,
 				end,
-				activityId: activityId || undefined
+				activityId: activityId || undefined,
+				productId: productId || undefined
 			});
-			saveBlob(blob, activityId ? `sales-activity-${activityId}.pdf` : `sales-${groupId}.pdf`);
+			saveBlob(
+				blob,
+				productId
+					? `sales-product-${productId}.pdf`
+					: activityId
+						? `sales-activity-${activityId}.pdf`
+						: `sales-${groupId}.pdf`
+			);
 			toasts.show('success', m.backend_success());
 		} catch (cause) {
 			error = frontendError(cause);
@@ -246,17 +269,29 @@
 				onchange={selectGroup} />
 			<label class="field">
 				<span>{m.purchases_activity()}</span>
-				<select bind:value={activityId} disabled={administrableActivities.length === 0}>
+				<select
+					value={activityId}
+					disabled={administrableActivities.length === 0}
+					onchange={(event) => selectActivity(event.currentTarget.value)}>
 					<option value="">{m.purchases_all_activities()}</option>
 					{#each administrableActivities as activity (activity.id)}
 						<option value={activity.id}>{localize(activity.title, '')}</option>
 					{/each}
 				</select>
 			</label>
-			<DateTimePicker label={m.from()} value={start} onchange={(value) => (start = value)} />
-			<DateTimePicker label={m.to()} value={end} onchange={(value) => (end = value)} />
-		</div>
-		<div class="toolbar">
+			<label class="field">
+				<span>{m.product()}</span>
+				<select bind:value={productId} disabled={soldInInterval.length === 0}>
+					<option value="">{m.purchases_all_products()}</option>
+					{#each soldInInterval as product (product.product_id)}
+						<option value={product.product_id}>{localize(product.name, '')}</option>
+					{/each}
+				</select>
+			</label>
+			<div class="purchase-period">
+				<DateTimePicker label={m.from()} value={start} onchange={(value) => (start = value)} />
+				<DateTimePicker label={m.to()} value={end} onchange={(value) => (end = value)} />
+			</div>
 			<button
 				class="button-link"
 				type="button"
@@ -334,7 +369,7 @@
 					</button>
 				</form>
 			{/if}
-			{#if purchases.length === 0}
+			{#if visiblePurchases.length === 0}
 				<p class="empty-state">{m.purchases_none()}</p>
 			{:else}
 				<table class="data-table">
@@ -350,13 +385,13 @@
 						</tr>
 					</thead>
 					<tbody>
-						{#each purchases as purchase (purchase.id)}
+						{#each visiblePurchases as purchase (purchase.id)}
 							<tr class:worn-out={isExhausted(purchase)}>
 								<td>
 									<a href={resolve('/products/[id]', { id: purchase.product_id })}
 										>{localize(purchase.product_name, '')}</a>
 									{#if purchase.refunded}
-										<span class="pill">{m.purchases_refunded()}</span>
+										<span class="pill refunded">{m.purchases_refunded()}</span>
 									{/if}
 									<button
 										class="button-link secondary compact"
@@ -402,46 +437,57 @@
 							</tr>
 							{#if historyPurchaseId === purchase.id}
 								<tr>
-									<td colspan="7">
+									<td colspan="7" class="history-cell">
 										{#if loadingHistory}
 											<div class="center-stage"><div class="loader"></div></div>
 										{:else if historySteps.length === 0}
 											<p class="muted">{m.purchases_history_empty()}</p>
 										{:else}
-											<table class="data-table history-table">
-												<thead>
-													<tr>
-														<th>{m.purchases_owner()}</th>
-														<th>{m.from()}</th>
-														<th>{m.purchases_purchased_at()}</th>
-														<th>{m.purchases_paid()}</th>
-														<th>{m.purchases_refunded()}</th>
-													</tr>
-												</thead>
-												<tbody>
-													{#each historySteps as step, index (`${step.buyer_id}:${index}`)}
-														<tr>
-															<td>{step.buyer_name || step.buyer_id}</td>
-															<td>
-																{#if step.transaction_id}
-																	{step.seller_name || step.seller_id || '—'}
+											<ol class="history-timeline">
+												{#each historySteps as step, index (`${step.buyer_id}:${index}`)}
+													<li class="history-step">
+														<span class="history-dot" aria-hidden="true"></span>
+														<div class="history-head">
+															<span class="history-owner">
+																{step.buyer_name || step.buyer_id}
+															</span>
+															<span class="pill history-kind">
+																{#if !step.transaction_id}
+																	{m.purchases_history_transfer()}
+																{:else if index === 0}
+																	{m.purchases_history_purchase()}
 																{:else}
-																	<span class="pill">{m.purchases_history_transfer()}</span>
+																	{m.purchases_history_resale()}
 																{/if}
-															</td>
-															<td>{dateTime(step.completed_at)}</td>
-															<td>{step.paid === undefined ? '—' : kronor(step.paid)}</td>
-															<td>
-																{#if step.refunded === undefined}
-																	<span class="muted">—</span>
-																{:else}
-																	<span class="pill">{kronor(step.refunded)}</span>
+															</span>
+														</div>
+														<div class="history-meta muted">
+															<span>{dateTime(step.completed_at)}</span>
+															{#if step.seller_name || step.seller_id}
+																<span>
+																	{m.purchases_history_from({
+																		from: step.seller_name || step.seller_id || ''
+																	})}
+																</span>
+															{/if}
+														</div>
+														{#if step.paid !== undefined || step.refunded !== undefined}
+															<div class="history-amounts">
+																{#if step.paid !== undefined}
+																	<span>
+																		{m.purchases_paid()}: {kronor(step.paid)}
+																	</span>
 																{/if}
-															</td>
-														</tr>
-													{/each}
-												</tbody>
-											</table>
+																{#if step.refunded !== undefined}
+																	<span class="pill refunded">
+																		{m.purchases_refunded()}: {kronor(-step.refunded)}
+																	</span>
+																{/if}
+															</div>
+														{/if}
+													</li>
+												{/each}
+											</ol>
 										{/if}
 									</td>
 								</tr>
@@ -459,6 +505,11 @@
 		align-items: flex-end;
 		flex-wrap: wrap;
 	}
+	.purchase-period {
+		display: flex;
+		flex-wrap: nowrap;
+		gap: 10px;
+	}
 	.receipt-email {
 		align-items: flex-end;
 		flex-wrap: wrap;
@@ -469,5 +520,56 @@
 	.worn-out,
 	.used-up {
 		opacity: 0.5;
+	}
+	.history-cell {
+		padding: 4px 16px 16px 40px;
+	}
+	.history-timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 20px;
+		border-left: 2px solid rgb(128 128 128 / 0.3);
+		display: grid;
+		gap: 14px;
+	}
+	.history-step {
+		position: relative;
+		display: grid;
+		gap: 3px;
+	}
+	.history-dot {
+		position: absolute;
+		left: -26px;
+		top: 7px;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: currentColor;
+		opacity: 0.5;
+	}
+	.history-head {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.history-owner {
+		font-weight: 650;
+	}
+	.history-kind {
+		font-size: 0.7rem;
+	}
+	.history-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 14px;
+		font-size: 0.85rem;
+	}
+	.history-amounts {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px;
+		font-size: 0.9rem;
 	}
 </style>

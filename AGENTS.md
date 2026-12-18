@@ -111,3 +111,14 @@ written to files in their project.
   (offset measured from `GET /v1/time` in `+layout.svelte`, `fed-admin:server-clock-offset-ms`).
   `releaseMissed(product)` in `src/lib/product.ts` (ticket, not released, `sales_start` older than
   the 5-minute grace) drives the warning pill (`ReleaseMissedPill`) and editor banner.
+
+- Purchase totals in the admin UI must use each purchase's own amounts, never the current
+  catalogue: each `AdminPurchasedAddon` carries `is_base_price` + `selected_options_prices`
+  (aligned with `selected_options`) snapshotted at the original sale. Per the payout rule
+  (reports show what the sales target group receives), use the snapshot sum — not
+  `AdminPurchasedTicket.paid_price`, which is the current owner's payment and becomes the resale
+  price after a resale. `PurchaseGrid` and `purchase-csv.ts` rely on this.
+
+- Purchase ownership history renders as an indented timeline (`ol.history-timeline`) inside the
+  purchase row; step badges use `purchases_history_{purchase,resale,transfer}` and refunds use the
+  global `.pill.refunded` (defined in `src/routes/layout.css` + pink theme override).

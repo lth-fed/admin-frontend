@@ -16900,7 +16900,9 @@ export interface components {
 		AdminPurchasedAddon: {
 			/** Format: uuid */
 			addon_id: string;
+			is_base_price: boolean;
 			selected_options: number[];
+			selected_options_prices: number[];
 			selected_text: string;
 		};
 		/** AdminPurchasedTicket */
@@ -16915,6 +16917,8 @@ export interface components {
 			refunded: boolean;
 			/** Format: uuid */
 			transaction_id: string;
+			/** Format: int64 */
+			paid_price: number;
 			owner_memberships: string[];
 			addons: components['schemas']['AdminPurchasedAddon'][];
 		};

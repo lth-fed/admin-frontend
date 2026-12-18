@@ -6,7 +6,6 @@
 		addAdmin,
 		addGroupRelation,
 		createApiKey,
-		createExternalUser,
 		addMember,
 		approveMemberRequest,
 		deleteGroup,
@@ -67,8 +66,6 @@
 	let apiUserId = $state('');
 	let apiUserEmail = $state('');
 	let createdApiKey = $state<{ user_id: string; api_key: string } | null>(null);
-	let externalUserName = $state('');
-	let createdExternalUser = $state<string | null>(null);
 	let editorTab = $derived(groupTabIndex(page.url));
 	let form = $state<PutGroup>({
 		path: '',
@@ -343,23 +340,6 @@
 			error = frontendError(cause);
 		}
 	}
-
-	async function createExternalUserForGroup(): Promise<void> {
-		if (!id || !externalUserName.trim()) return;
-		error = null;
-		try {
-			const created = await createExternalUser({
-				name: externalUserName.trim(),
-				group_ids: [id]
-			});
-			createdExternalUser = created.user_id;
-			externalUserName = '';
-			toasts.show('success', m.backend_success());
-			await refreshPeople();
-		} catch (cause) {
-			error = frontendError(cause);
-		}
-	}
 </script>
 
 <header class="page-header edit-page-header">
@@ -534,26 +514,6 @@
 						</ul>
 					{/if}
 				</div>
-			</section>
-
-			<section class="card card-pad stack">
-				<div>
-					<h2 class="section-title">{m.external_users()}</h2>
-					<p class="muted">{m.external_user_help()}</p>
-				</div>
-				<label class="field"
-					><span>{m.external_user_name()}</span>
-					<input type="text" bind:value={externalUserName} /></label>
-				<button
-					class="button-link"
-					type="button"
-					disabled={!externalUserName.trim()}
-					onclick={() => void createExternalUserForGroup()}>{m.create_external_user()}</button>
-				{#if createdExternalUser}
-					<p role="status">
-						{m.external_user_created()} <code class="mono">{createdExternalUser}</code>
-					</p>
-				{/if}
 			</section>
 		{/if}
 		{#if id && (!directAdmin || editorTab === 'administrators')}
