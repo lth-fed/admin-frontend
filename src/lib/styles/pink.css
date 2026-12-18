@@ -227,6 +227,14 @@ html[data-theme='pink'] .row-description {
 	background: #ffffff;
 }
 
+/* Sortable column headers (stock table, movement rows) use the dark theme's light text. */
+html[data-theme='pink'] .sort-button {
+	color: #d98ba9;
+}
+html[data-theme='pink'] .sort-button.active {
+	color: #ce5e89;
+}
+
 /* Product editor: the segmented view picker and the unit toggle boxes are component-scoped dark. */
 html[data-theme='pink'] .view-picker {
 	border-color: #f0d2e0;
