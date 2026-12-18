@@ -425,6 +425,7 @@
 	"stock_transactions": "Lagerrörelser",
 	"stock_show_discontinued": "Visa utgångna artiklar",
 	"stock_show_more": "Visa fler ({count} kvar)",
+	"stock_history": "Lagerhistorik",
 	"stock_moved_to_activity": "Flyttad till aktivitet",
 	"stock_no_activity": "Inte kopplad till en aktivitet",
 	"stock_take_out_no_activity_warning": "Ingen aktivitet är vald. Lager som tas ut utan aktivitet kopplas inte till någon försäljning. Välj en aktivitet ovan om lagret är till en.",
