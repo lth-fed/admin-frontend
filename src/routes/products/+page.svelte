@@ -16,7 +16,9 @@
 	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
 	import { OPEN_END, releaseMissed } from '$lib/product';
+	import { isOnSale } from '$lib/stock-products';
 	import { Plus } from '@lucide/svelte';
+	import { onMount } from 'svelte';
 
 	let groups = $state<Group[]>([]);
 	let adminGroupIds = $state<string[]>([]);
@@ -64,12 +66,16 @@
 		...activities.map((activity) => ({ id: activity.id, label: localize(activity.title, '') }))
 	]);
 
-	$effect(() => {
+	onMount(() => {
 		void load();
 	});
 
 	$effect(() => {
 		const id = groupId;
+		// A new group starts without data or an export selection from the previous one.
+		products = [];
+		exportProductId = '';
+		exportActivityId = '';
 		void loadProducts(id);
 	});
 
@@ -119,10 +125,8 @@
 	type SaleState = 'live' | 'upcoming' | 'ended';
 
 	function saleState(product: AdminProduct): SaleState {
-		const now = Date.now();
-		if (new Date(product.sales_start).getTime() > now) return 'upcoming';
-		if (new Date(product.sales_stop).getTime() <= now) return 'ended';
-		return 'live';
+		if (new Date(product.sales_start).getTime() > Date.now()) return 'upcoming';
+		return isOnSale(product) ? 'live' : 'ended';
 	}
 
 	function saleStateLabel(state: SaleState): string {
@@ -165,29 +169,31 @@
 	<div class="stack">
 		{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 
-		<section class="card card-pad stack">
-			<h2 class="section-title">{m.product_export_title()}</h2>
-			<div class="grid-2">
-				<SearchSelect
-					label={m.product_export_product()}
-					value={exportProductId}
-					options={exportProductOptions}
-					onchange={(id) => (exportProductId = id)} />
-				<SearchSelect
-					label={m.export_scope_activity()}
-					value={exportActivityId}
-					options={exportActivityOptions}
-					onchange={(id) => (exportActivityId = id)} />
-			</div>
-			{#if exportProductId}
-				<ExportPdf
-					kind="sales"
-					{groupId}
-					activityId={exportActivityId || null}
-					productId={exportProductId}
-					fileName={`sales-product-${exportProductId}.pdf`} />
-			{/if}
-		</section>
+		{#if products.length > 0}
+			<section class="card card-pad stack">
+				<h2 class="section-title">{m.product_export_title()}</h2>
+				<div class="grid-2">
+					<SearchSelect
+						label={m.product_export_product()}
+						value={exportProductId}
+						options={exportProductOptions}
+						onchange={(id) => (exportProductId = id)} />
+					<SearchSelect
+						label={m.export_scope_activity()}
+						value={exportActivityId}
+						options={exportActivityOptions}
+						onchange={(id) => (exportActivityId = id)} />
+				</div>
+				{#if exportProductId}
+					<ExportPdf
+						kind="sales"
+						{groupId}
+						activityId={exportActivityId || null}
+						productId={exportProductId}
+						fileName={`sales-product-${exportProductId}.pdf`} />
+				{/if}
+			</section>
+		{/if}
 
 		<div class="toolbar between product-filters">
 			<label class="product-search">
