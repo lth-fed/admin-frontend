@@ -55,14 +55,17 @@
 	let graphProductId = $state('');
 	let graphHistory = $state<StockHistoryMovement[]>([]);
 	let loadingGraph = $state(false);
-	/** Record kinds whose delta moves the product's physical `stock_real`. */
+	/** Record kinds whose delta moves the product's physical stock. */
 	const STOCK_REAL_KINDS: StockRecordKind[] = [
 		'purchase',
 		'put-back',
 		'inventory',
 		'refund',
-		'take-out'
+		'take-out',
+		'balance'
 	];
+	/** `stock_price` is micro-kr per unit; `kronor` expects öre. */
+	const MICRO_KR_PER_ORE = 10_000;
 
 	const administrable = $derived(administrableGroups(groups, adminGroupIds));
 	const group = $derived(groups.find((entry) => entry.id === groupId) ?? null);
@@ -86,7 +89,10 @@
 	);
 	const itemLines = $derived(lines.filter((line) => normalProducts.has(line.product_id)));
 	const stockValue = $derived(
-		itemLines.reduce((sum, line) => sum + line.stock_price * Math.max(line.stock_real, 0), 0)
+		itemLines.reduce(
+			(sum, line) => sum + (line.stock_price * Math.max(line.stock_real, 0)) / MICRO_KR_PER_ORE,
+			0
+		)
 	);
 	const lowStock = $derived(
 		itemLines.filter((line) => line.sales_stock !== undefined && line.sales_stock <= 5).length
@@ -374,7 +380,10 @@
 									<td>{line.sales_stock ?? '∞'}</td>
 									<td>{line.stock_real}</td>
 									<td>{line.stock_unit}</td>
-									<td>{kronor(line.stock_price * Math.max(line.stock_real, 0))}</td>
+									<td
+										>{kronor(
+											(line.stock_price * Math.max(line.stock_real, 0)) / MICRO_KR_PER_ORE
+										)}</td>
 								</tr>
 							{/each}
 						</tbody>

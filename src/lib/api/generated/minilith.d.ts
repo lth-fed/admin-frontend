@@ -16844,8 +16844,6 @@ export interface components {
 			 * @description `None` when the stock is not managed automatically (only physical sales).
 			 */
 			sales_stock?: number;
-			/** Format: int32 */
-			stock_real: number;
 			stock_unit: string;
 			/** Format: int64 */
 			stock_price: number;
@@ -18218,8 +18216,6 @@ export interface components {
 			 * @description `None` when the stock is not managed automatically (only physical sales).
 			 */
 			sales_stock?: number;
-			/** Format: int32 */
-			stock_real: number;
 			stock_unit: string;
 			/** Format: int64 */
 			stock_price: number;

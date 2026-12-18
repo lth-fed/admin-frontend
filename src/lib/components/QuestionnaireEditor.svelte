@@ -81,7 +81,6 @@
 			bookkeeping_tag_ids: [],
 			bookkeeping_prices: [],
 			sales_stock: 2_147_483_647,
-			stock_real: 1,
 			stock_unit: 'st',
 			stock_price: 0,
 			max_uses: 1,

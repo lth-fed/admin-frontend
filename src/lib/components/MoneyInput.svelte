@@ -9,6 +9,8 @@
 		error = false,
 		disabled = false,
 		suffix,
+		/** Number of decimal places of a krona (2 = öre, 6 = micro-kr). */
+		precision = 2,
 		onchange
 	}: {
 		label: string;
@@ -17,8 +19,11 @@
 		error?: boolean;
 		disabled?: boolean;
 		suffix?: string;
+		precision?: number;
 		onchange: (value: number | undefined) => void;
 	} = $props();
+
+	const scale = $derived(10 ** precision);
 
 	type ParsedMoney =
 		{ valid: true; value: number | undefined } | { valid: false; value: undefined };
@@ -26,21 +31,32 @@
 	function parseKronor(input: string): ParsedMoney {
 		const normalized = input.trim().replaceAll(' ', '').replaceAll('\u00a0', '');
 		if (!normalized) return { valid: true, value: undefined };
-		if (!/^(?:\d+(?:[.,]\d{0,2})?|[.,]\d{1,2})$/.test(normalized)) {
+		const pattern = new RegExp(`^(?:\\d+(?:[.,]\\d{0,${precision}})?|[.,]\\d{1,${precision}})$`);
+		if (!pattern.test(normalized)) {
 			return { valid: false, value: undefined };
 		}
 
 		const [whole = '0', decimals = ''] = normalized.replace(',', '.').split('.');
-		const valueInOre = Number(whole || '0') * 100 + Number(decimals.padEnd(2, '0'));
-		return Number.isSafeInteger(valueInOre)
-			? { valid: true, value: valueInOre }
+		const valueInMinorUnits =
+			Number(whole || '0') * scale + Number(decimals.padEnd(precision, '0'));
+		return Number.isSafeInteger(valueInMinorUnits)
+			? { valid: true, value: valueInMinorUnits }
 			: { valid: false, value: undefined };
 	}
 
-	function formatKronor(valueInOre: number | undefined): string {
-		if (!Number.isSafeInteger(valueInOre) || valueInOre === undefined || valueInOre < 0) return '';
+	function formatKronor(valueInMinorUnits: number | undefined): string {
+		if (
+			!Number.isSafeInteger(valueInMinorUnits) ||
+			valueInMinorUnits === undefined ||
+			valueInMinorUnits < 0
+		)
+			return '';
 		const separator = getLocale() === 'sv' ? ',' : '.';
-		return `${Math.floor(valueInOre / 100)}${separator}${String(valueInOre % 100).padStart(2, '0')}`;
+		const whole = Math.floor(valueInMinorUnits / scale);
+		const fraction = String(valueInMinorUnits % scale).padStart(precision, '0');
+		if (precision === 2) return `${whole}${separator}${fraction}`;
+		const trimmed = fraction.replace(/0+$/, '');
+		return trimmed ? `${whole}${separator}${trimmed}` : String(whole);
 	}
 
 	let focused = $state(false);

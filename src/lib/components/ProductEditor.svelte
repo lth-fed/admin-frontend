@@ -813,11 +813,6 @@
 								update({ sales_stock: event.currentTarget.valueAsNumber })} /></label>
 				{/if}
 				{#if !isTicket}
-					{#if !simplifiedView}
-						<label class="field"
-							><span>{m.stock_real()}</span>
-							<input type="number" bind:value={form.stock_real} /></label>
-					{/if}
 					{#if simplifiedView}
 						<div class="field">
 							<span>{m.stock_unit()}</span>
@@ -841,6 +836,7 @@
 						<MoneyInput
 							label={m.value_per_unit()}
 							suffix={m.currency_per_unit({ unit: form.stock_unit || 'st' })}
+							precision={6}
 							value={form.stock_price}
 							onchange={(stock_price) => update({ stock_price: stock_price ?? 0 })} />
 						<HelpTip text={m.max_uses_help()}>
