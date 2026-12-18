@@ -1507,8 +1507,8 @@ export interface paths {
 		};
 		/**
 		 * Every stock movement that touched one product, oldest first, with the signed change
-		 *     it made per record kind. Accumulating the `stock_real` kinds gives the product's
-		 *     physical stock over time.
+		 *     it made per record kind. Accumulating the deltas gives the product's physical stock
+		 *     over time.
 		 * @description # Errors
 		 *
 		 *     AUTH, DB.
@@ -1764,7 +1764,8 @@ export interface paths {
 		};
 		put?: never;
 		/**
-		 * Registers a stock movement and applies it to the products' stock levels.
+		 * Registers a stock movement. Physical stock is derived from the records, so nothing else
+		 *     has to be updated.
 		 * @description # Errors
 		 *
 		 *     AUTH, DB.
@@ -1949,7 +1950,7 @@ export interface paths {
 		};
 		get?: never;
 		/**
-		 * Overrides an existing stock movement, reversing its previous effect first.
+		 * Overrides an existing stock movement.
 		 * @description # Errors
 		 *
 		 *     AUTH, DB, NOT FOUND.
@@ -2026,7 +2027,79 @@ export interface paths {
 			};
 		};
 		post?: never;
-		delete?: never;
+		/**
+		 * Deletes a stock movement and its product records.
+		 * @description # Errors
+		 *
+		 *     AUTH, DB, NOT FOUND.
+		 */
+		delete: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					id: string;
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -2917,7 +2990,7 @@ export interface paths {
 			};
 		};
 		post?: never;
-		/** Deletes a product that has no buyers and has never been released. */
+		/** Deletes a product that has no buyers. A ticket must not have been released yet. */
 		delete: {
 			parameters: {
 				query?: never;
@@ -4941,14 +5014,13 @@ export interface paths {
 		get?: never;
 		put?: never;
 		/**
-		 * Creates an external user (no `LU` identity) and adds it as a *specific* member of every
-		 *     group in `group_ids`, expiring six months from now. Give it credentials with `/api-keys`.
-		 * @description Requires direct adminship of every group in `group_ids`.
+		 * Creates an anonymous external user (no `LU` identity) and invites them to a ticket kind of
+		 *     an activity. External users have no group memberships: they see the activity and its
+		 *     products through their `product_buyers` invite.
+		 * @description # Errors
 		 *
-		 *     # Errors
-		 *
-		 *     - `group_ids`: must contain at least one group
 		 *     - AUTH, DB
+		 *     - `product_id`: the ticket kind is not part of the activity (foreign key)
 		 */
 		post: {
 			parameters: {
@@ -14693,6 +14765,170 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/v1/songbook-favorites': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * All of the user's starred songs, across every songbook. The ids are opaque to us: the apps
+		 *     choose them and we only store the set.
+		 * @description # Errors
+		 *
+		 *     AUTH, DB.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['SongbookFavorites'];
+					};
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		/**
+		 * Replaces the user's starred songs with the given complete list (a dump of all favorites).
+		 *     Duplicates are ignored; the stored set is returned by `GET /v1/songbook-favorites`.
+		 * @description # Errors
+		 *
+		 *     AUTH, DB. BAD (`favorites`) for more than 2000 favorites or an empty or over-long id.
+		 */
+		put: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path?: never;
+				cookie?: never;
+			};
+			requestBody: {
+				content: {
+					'application/json; charset=utf-8': components['schemas']['SongbookFavorites'];
+				};
+			};
+			responses: {
+				200: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content?: never;
+				};
+				/** @description This is for user input errors. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for auth errors. This usually requires re-login. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description This is for client application errors. */
+				403: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/**
+				 * @description This is for when the user requests something that doesn't exist. Probably cache invalidaton
+				 *     issue.
+				 */
+				404: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+				/** @description Shit went down and the team is scrambling to fix it. */
+				500: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json; charset=utf-8': components['schemas']['MinilithError'];
+					};
+				};
+			};
+		};
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/v1/vote-meetings': {
 		parameters: {
 			query?: never;
@@ -16845,7 +17081,10 @@ export interface components {
 			 */
 			sales_stock?: number;
 			stock_unit: string;
-			/** Format: int64 */
+			/**
+			 * Format: int64
+			 * @description Cost per `stock_unit` in micro-kr (1/1 000 000 kr).
+			 */
 			stock_price: number;
 			/**
 			 * @description Splits `price` over these product tags on the product's base-price add-on (equal length).
@@ -16897,8 +17136,10 @@ export interface components {
 		AdminPurchasedAddon: {
 			/** Format: uuid */
 			addon_id: string;
+			/** @description The product's base-price add-on holds the product's price at the time of purchase. */
 			is_base_price: boolean;
 			selected_options: number[];
+			/** @description The prices the selected options were sold for, aligned with `selected_options`. */
 			selected_options_prices: number[];
 			selected_text: string;
 		};
@@ -16914,7 +17155,10 @@ export interface components {
 			refunded: boolean;
 			/** Format: uuid */
 			transaction_id: string;
-			/** Format: int64 */
+			/**
+			 * Format: int64
+			 * @description What the current owner paid for the purchase (in ören).
+			 */
 			paid_price: number;
 			owner_memberships: string[];
 			addons: components['schemas']['AdminPurchasedAddon'][];
@@ -17560,8 +17804,16 @@ export interface components {
 		/** CreateExternalUser */
 		CreateExternalUser: {
 			name: string;
-			/** @description The new user becomes a specific member of each of these groups for six months. */
-			group_ids: string[];
+			/**
+			 * Format: uuid
+			 * @description The activity the external user is buying a ticket for.
+			 */
+			activity_id: string;
+			/**
+			 * Format: uuid
+			 * @description The ticket kind they are invited to (guaranteed copy).
+			 */
+			product_id: string;
 		};
 		/** CreateReader */
 		CreateReader: {
@@ -17969,7 +18221,7 @@ export interface components {
 			paid?: number;
 			/**
 			 * Format: int64
-			 * @description What was refunded to this buyer (in ören), if their payment was refunded.
+			 * @description What was refunded to this buyer (in ören), as reported by the payment provider.
 			 */
 			refunded?: number;
 		};
@@ -18217,7 +18469,10 @@ export interface components {
 			 */
 			sales_stock?: number;
 			stock_unit: string;
-			/** Format: int64 */
+			/**
+			 * Format: int64
+			 * @description Cost per `stock_unit` in micro-kr (1/1 000 000 kr).
+			 */
 			stock_price: number;
 			/**
 			 * @description Splits `price` over these product tags on the product's base-price add-on (equal length).
@@ -18382,31 +18637,50 @@ export interface components {
 			max_uses: number;
 			/**
 			 * Format: int64
-			 * @description Purchases that were not refunded.
+			 * @description All purchases, refunded ones included (`refunded` is how many of those were refunded).
 			 */
 			sold: number;
 			/** Format: int64 */
 			refunded: number;
 			/**
 			 * Format: int64
-			 * @description Sum of the purchase prices of the non-refunded purchases (in ören).
+			 * @description What the sales target group received: the snapshotted sale price of every purchase minus
+			 *     refunds (in ören). Resale prices are passed through to the seller and do not count.
 			 */
 			revenue: number;
 			/** Format: int64 */
 			uses: number;
 			/**
 			 * Format: int64
-			 * @description `max_uses` summed over the non-refunded purchases: the most it could have been used.
+			 * @description `max_uses` summed over the purchases: the most it could have been used.
 			 */
 			uses_possible: number;
 		};
-		/** Net signed change of one record kind within a movement. */
+		/**
+		 * SongbookFavorites
+		 * @description The user's starred songs, identified by the apps' own opaque ids (e.g. one per songbook).
+		 */
+		SongbookFavorites: {
+			favorites: string[];
+		};
+		/**
+		 * StockHistoryChange
+		 * @description Net signed change of one record kind within a movement.
+		 */
 		StockHistoryChange: {
 			kind: components['schemas']['StockRecordKind'];
-			/** Format: double */
+			/**
+			 * Format: double
+			 * @description Signed change to the product's physical stock: positive adds, negative removes.
+			 *     `purchase`/`put-back`/`inventory` add, `refund`/`take-out`/`balance` remove;
+			 *     `sales`/`sales-refund` are activity reconciliation only and have delta 0.
+			 */
 			delta: number;
 		};
-		/** One stock movement's effect on a product, oldest first. */
+		/**
+		 * StockHistoryMovement
+		 * @description One stock movement's effect on a product, oldest first.
+		 */
 		StockHistoryMovement: {
 			/** Format: uuid */
 			id: string;
@@ -18414,7 +18688,7 @@ export interface components {
 				[key: string]: string;
 			};
 			/** Format: uuid */
-			activity_id?: string | null;
+			activity_id?: string;
 			/** Format: date-time */
 			time: string;
 			changes: components['schemas']['StockHistoryChange'][];
@@ -18428,10 +18702,16 @@ export interface components {
 			};
 			/** Format: int32 */
 			sales_stock?: number;
-			/** Format: int32 */
+			/**
+			 * Format: double
+			 * @description Derived from the group's stock movements (`product_stock_levels`).
+			 */
 			stock_real: number;
 			stock_unit: string;
-			/** Format: int64 */
+			/**
+			 * Format: int64
+			 * @description Cost per `stock_unit` in micro-kr (1/1 000 000 kr).
+			 */
 			stock_price: number;
 		};
 		/** StockRecord */

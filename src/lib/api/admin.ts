@@ -455,6 +455,14 @@ export async function updateStockTransaction(id: string, body: PutStockTransacti
 	);
 }
 
+export async function deleteStockTransaction(id: string): Promise<void> {
+	mutation(
+		await api.DELETE('/v0/admin/stock-transactions/{id}', {
+			params: { path: { id } }
+		})
+	);
+}
+
 export async function replenishStockSalesStock(movementId: string): Promise<number> {
 	const { data, error } = await api.POST(
 		'/v0/admin/stock-transactions/{id}/replenish-sales-stock',

@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import {
 		createStockTransaction,
+		deleteStockTransaction,
 		listActivities,
 		listGroupProducts,
 		listGroupTree,
@@ -422,6 +423,21 @@
 			saving = false;
 		}
 	}
+
+	async function removeMovement(): Promise<void> {
+		if (!existingId || !confirm(m.delete_stock_transaction_confirm())) return;
+		saving = true;
+		error = null;
+		try {
+			await deleteStockTransaction(existingId);
+			toasts.show('success', m.backend_success());
+			await goto(resolve('/stock/[groupId]', { groupId }));
+		} catch (cause) {
+			error = frontendError(cause);
+		} finally {
+			saving = false;
+		}
+	}
 </script>
 
 <header class="page-header">
@@ -667,6 +683,14 @@
 		{/if}
 
 		<div class="editor-action-dock">
+			{#if existingId}
+				<button
+					class="button-link secondary"
+					type="button"
+					disabled={saving || records.length > 0}
+					title={records.length > 0 ? m.delete_stock_transaction_unavailable() : undefined}
+					onclick={() => void removeMovement()}>{m.delete_stock_transaction()}</button>
+			{/if}
 			<button class="button-link" type="submit" disabled={saving || records.length === 0}
 				>{saving ? m.saving() : m.save()}</button>
 		</div>
