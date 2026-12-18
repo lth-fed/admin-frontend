@@ -424,6 +424,7 @@
 	"stock_show_sales": "Show sales",
 	"stock_show_discontinued": "Show discontinued items",
 	"stock_show_more": "Show more ({count} left)",
+	"stock_history": "Stock history",
 	"stock_moved_to_activity": "Moved to activity",
 	"stock_no_activity": "Not linked to an activity",
 	"stock_take_out_no_activity_warning": "No activity is selected. Stock taken out without an activity will not be linked to any sales. Pick an activity above if this stock is for one.",

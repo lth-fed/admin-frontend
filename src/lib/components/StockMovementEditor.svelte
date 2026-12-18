@@ -26,6 +26,7 @@
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
 	import SearchSelect from '$lib/components/SearchSelect.svelte';
 	import { localize, sortByLocalizedName } from '$lib/i18n';
+	import { stockKindLabel } from '$lib/stock-kinds';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { toasts } from '$lib/toasts.svelte';
@@ -52,16 +53,6 @@
 
 	type MovementMode = 'store' | 'procurement' | 'stocktake';
 
-	const KIND_LABELS: Record<StockRecordKind, () => string> = {
-		purchase: m.stock_purchase,
-		refund: m.stock_refund,
-		'take-out': m.stock_take_out,
-		'put-back': m.stock_put_back,
-		sales: m.stock_sales,
-		'sales-refund': m.stock_sales_refund,
-		balance: m.stock_balance,
-		inventory: m.stock_inventory
-	};
 	const STORE_KINDS: StockRecordKind[] = [
 		'take-out',
 		'put-back',
@@ -86,7 +77,7 @@
 	const addActions = $derived(
 		modeKinds
 			.filter((kind) => !CHECKOUT_KINDS.includes(kind))
-			.map((kind) => ({ kind, label: KIND_LABELS[kind]() }))
+			.map((kind) => ({ kind, label: stockKindLabel(kind) }))
 	);
 
 	let group = $state<Group | null>(null);
@@ -259,7 +250,7 @@
 			const rows = records
 				.flatMap((record, index) => (record.kind === kind ? [{ record, index }] : []))
 				.sort(compareRows);
-			return rows.length ? [{ kind, label: KIND_LABELS[kind](), rows }] : [];
+			return rows.length ? [{ kind, label: stockKindLabel(kind), rows }] : [];
 		})
 	);
 	/** A kind can only be created once; afterwards its own button adds rows to the group. */
