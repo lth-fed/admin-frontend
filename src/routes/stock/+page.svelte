@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import {
 		getMe,
-		getStockHistory,
 		listGroupProducts,
 		listActivities,
 		listGroupTree,
@@ -17,9 +16,7 @@
 		AdminProduct,
 		BriefActivity,
 		Group,
-		StockHistoryMovement,
 		StockLine,
-		StockRecordKind,
 		StockTransaction
 	} from '$lib/api/types';
 	import {
@@ -29,10 +26,9 @@
 		resolveActiveGroup
 	} from '$lib/active-group';
 	import ActiveGroupPicker from '$lib/components/ActiveGroupPicker.svelte';
-	import LineChart from '$lib/components/LineChart.svelte';
-	import SearchSelect from '$lib/components/SearchSelect.svelte';
-	import { dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
+	import { dateTime, kronor, localize } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 	import { toasts } from '$lib/toasts.svelte';
 	import { Switch } from '@svar-ui/svelte-core';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -46,26 +42,19 @@
 	let transactions = $state<StockTransaction[]>([]);
 	let activities = $state<BriefActivity[]>([]);
 	let showSales = $state(false);
+	let levelsQuery = $state('');
+	let movementsQuery = $state('');
+	/** Client-side "show more" paging for both lists. */
+	const LEVELS_PAGE_SIZE = 9;
+	const MOVEMENTS_PAGE_SIZE = 6;
+	let levelsShown = $state(LEVELS_PAGE_SIZE);
+	let movementsShown = $state(MOVEMENTS_PAGE_SIZE);
 	let showDiscontinued = $state(false);
 	let loading = $state(true);
 	let loadingStock = $state(false);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 	let requestToken = 0;
-	let graphProductId = $state('');
-	let graphHistory = $state<StockHistoryMovement[]>([]);
-	let loadingGraph = $state(false);
-	/** Record kinds whose delta moves the product's physical stock. */
-	const STOCK_REAL_KINDS: StockRecordKind[] = [
-		'purchase',
-		'put-back',
-		'stocktake',
-		'supplier-return',
-		'take-out',
-		'loss'
-	];
-	/** `stock_price` is micro-kr per unit; `kronor` expects öre. */
-	const MICRO_KR_PER_ORE = 10_000;
 
 	const administrable = $derived(administrableGroups(groups, adminGroupIds));
 	const group = $derived(groups.find((entry) => entry.id === groupId) ?? null);
@@ -77,17 +66,44 @@
 				.map((product) => [product.id, product])
 		)
 	);
+	type StockSortKey = 'name' | 'stock';
+	let sortKey = $state<StockSortKey>('name');
+	let sortDescending = $state(false);
+	function sortBy(key: StockSortKey): void {
+		if (sortKey === key) sortDescending = !sortDescending;
+		else {
+			sortKey = key;
+			sortDescending = false;
+		}
+	}
+	const collator = $derived(new Intl.Collator(getLocale(), { numeric: true, sensitivity: 'base' }));
 	const sortedLines = $derived(
-		sortByLocalizedName(
-			lines.filter(
-				(line) =>
-					normalProducts.has(line.product_id) &&
-					(showDiscontinued || isOnSale(normalProducts.get(line.product_id)))
-			),
-			(line) => line.name
-		)
+		lines
+			.filter((line) => {
+				if (!normalProducts.has(line.product_id)) return false;
+				if (!showDiscontinued && !isOnSale(normalProducts.get(line.product_id))) return false;
+				const needle = levelsQuery.trim().toLowerCase();
+				return !needle || localize(line.name, '').toLowerCase().includes(needle);
+			})
+			.sort((left, right) => {
+				const byName = collator.compare(localize(left.name, ''), localize(right.name, ''));
+				if (sortKey === 'name') return sortDescending ? -byName : byName;
+				const byStock = left.stock_real - right.stock_real;
+				if (byStock !== 0) return sortDescending ? -byStock : byStock;
+				// Equal stock falls back to the product name so the order stays stable.
+				return byName;
+			})
 	);
+	// A new filter starts again from the first page.
+	$effect(() => {
+		void levelsQuery;
+		void showDiscontinued;
+		levelsShown = LEVELS_PAGE_SIZE;
+	});
+	const shownLines = $derived(sortedLines.slice(0, levelsShown));
 	const itemLines = $derived(lines.filter((line) => normalProducts.has(line.product_id)));
+	/** `stock_price` is micro-kr per unit; `kronor` expects öre. */
+	const MICRO_KR_PER_ORE = 10_000;
 	const stockValue = $derived(
 		itemLines.reduce(
 			(sum, line) => sum + (line.stock_price * Math.max(line.stock_real, 0)) / MICRO_KR_PER_ORE,
@@ -96,9 +112,6 @@
 	);
 	const lowStock = $derived(
 		itemLines.filter((line) => line.sales_stock !== undefined && line.sales_stock <= 5).length
-	);
-	const productOptions = $derived(
-		sortedLines.map((line) => ({ id: line.product_id, label: localize(line.name, '') }))
 	);
 	/** Taken out, sold and put back per product, across every movement of the group. */
 	const movementTotals = $derived.by(() => {
@@ -115,26 +128,27 @@
 		}
 		return totals;
 	});
-	const graphProduct = $derived(
-		itemLines.find((line) => line.product_id === graphProductId) ?? itemLines[0]
-	);
-	const graphSeries = $derived.by(() => {
-		let stockReal = 0;
-		return graphHistory.map((movement) => {
-			stockReal += movement.changes
-				.filter((change) => STOCK_REAL_KINDS.includes(change.kind))
-				.reduce((sum, change) => sum + change.delta, 0);
-			return { time: movement.time, value: stockReal, label: movementName(movement) };
-		});
-	});
-	const visibleTransactions = $derived(
-		showSales
+	const visibleTransactions = $derived.by(() => {
+		const listed = showSales
 			? transactions
 			: transactions.filter(
 					(transaction) =>
 						transaction.records.length !== 1 || transaction.records[0]?.kind !== 'sold'
-				)
-	);
+				);
+		const needle = movementsQuery.trim().toLowerCase();
+		if (!needle) return listed;
+		return listed.filter((transaction) =>
+			[transaction.name, ...transaction.records.map((record) => record.product_name)]
+				.map((text) => localize(text, '').toLowerCase())
+				.some((text) => text.includes(needle))
+		);
+	});
+	$effect(() => {
+		void movementsQuery;
+		void showSales;
+		movementsShown = MOVEMENTS_PAGE_SIZE;
+	});
+	const shownTransactions = $derived(visibleTransactions.slice(0, movementsShown));
 
 	onMount(async () => {
 		try {
@@ -156,23 +170,6 @@
 		const id = groupId;
 		if (tracking) void loadStock(id);
 	});
-
-	$effect(() => {
-		const productId = graphProduct?.product_id;
-		if (!graphProductId && productId) graphProductId = productId;
-		if (tracking && productId) void loadGraph(productId);
-	});
-
-	async function loadGraph(productId: string): Promise<void> {
-		loadingGraph = true;
-		try {
-			graphHistory = await getStockHistory(productId);
-		} catch (cause) {
-			error = frontendError(cause);
-		} finally {
-			loadingGraph = false;
-		}
-	}
 
 	/** An unnamed movement is listed under its activity's name, falling back to its id. */
 	function movementName(movement: {
@@ -340,135 +337,215 @@
 				</div>
 			</div>
 
-			<section class="card card-pad stack">
-				<div class="toolbar">
-					<h2 class="section-title">{m.stock_levels()}</h2>
-					<label class="switch-field">
-						<Switch value={showDiscontinued} onchange={({ value }) => (showDiscontinued = value)} />
-						<span>{m.stock_show_discontinued()}</span>
-					</label>
-				</div>
-				{#if sortedLines.length === 0}
-					<p class="empty-state">{m.empty()}</p>
-				{:else}
-					<table class="data-table">
-						<thead>
-							<tr>
-								<th>{m.product()}</th>
-								<th>{m.stock_available()}</th>
-								<th>{m.stock_real()}</th>
-								<th>{m.stock_unit()}</th>
-								<th>{m.stock_value()}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each sortedLines as line (line.product_id)}
-								{@const totals = movementTotals.get(line.product_id)}
+			<div class="stock-columns">
+				<section class="card card-pad stack">
+					<div class="toolbar">
+						<h2 class="section-title">{m.stock_levels()}</h2>
+						<label class="switch-field">
+							<Switch
+								value={showDiscontinued}
+								onchange={({ value }) => (showDiscontinued = value)} />
+							<span>{m.stock_show_discontinued()}</span>
+						</label>
+						<label class="field stock-search">
+							<input
+								type="search"
+								placeholder={m.product_search()}
+								aria-label={m.product_search()}
+								bind:value={levelsQuery} />
+						</label>
+					</div>
+					{#if sortedLines.length === 0}
+						<p class="empty-state">{m.empty()}</p>
+					{:else}
+						<table class="data-table stock-levels-table">
+							<thead>
 								<tr>
-									<td>
-										<a href={resolve('/products/[id]', { id: line.product_id })}
-											>{localize(line.name, '')}</a>
-										{#if totals}
-											<span class="movement-totals">
-												{m.stock_take_out()}
-												{totals.takeOut} · {m.stock_sales()}
-												{totals.sold} · {m.stock_put_back()}
-												{totals.putBack}
-											</span>
-										{/if}
-									</td>
-									<td>{line.sales_stock ?? '∞'}</td>
-									<td>{line.stock_real}</td>
-									<td>{line.stock_unit}</td>
-									<td
-										>{kronor(
-											(line.stock_price * Math.max(line.stock_real, 0)) / MICRO_KR_PER_ORE
-										)}</td>
+									<th
+										aria-sort={sortKey === 'name'
+											? sortDescending
+												? 'descending'
+												: 'ascending'
+											: 'none'}>
+										<button
+											class="sort-button"
+											class:active={sortKey === 'name'}
+											type="button"
+											onclick={() => sortBy('name')}
+											>{m.product()}{#if sortKey === 'name'}{sortDescending
+													? ' ▾'
+													: ' ▴'}{/if}</button>
+									</th>
+									<th
+										aria-sort={sortKey === 'stock'
+											? sortDescending
+												? 'descending'
+												: 'ascending'
+											: 'none'}>
+										<button
+											class="sort-button"
+											class:active={sortKey === 'stock'}
+											type="button"
+											onclick={() => sortBy('stock')}
+											>{m.stock_real()}{#if sortKey === 'stock'}{sortDescending
+													? ' ▾'
+													: ' ▴'}{/if}</button>
+									</th>
+									<th>{m.stock_value()}</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
-				{/if}
-			</section>
+							</thead>
+							<tbody>
+								{#each shownLines as line (line.product_id)}
+									{@const totals = movementTotals.get(line.product_id)}
+									<tr>
+										<td>
+											<a href={resolve('/products/[id]', { id: line.product_id })}
+												>{localize(line.name, '')}</a>
+											{#if totals}
+												<span class="movement-totals">
+													{m.stock_take_out()}
+													{totals.takeOut} · {m.stock_sales()}
+													{totals.sold} · {m.stock_put_back()}
+													{totals.putBack}
+												</span>
+											{/if}
+										</td>
+										<td>{line.stock_real} {line.stock_unit}</td>
+										<td
+											>{kronor(
+												(line.stock_price * Math.max(line.stock_real, 0)) / MICRO_KR_PER_ORE
+											)}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+						{#if sortedLines.length > levelsShown}
+							<button
+								class="button-link secondary show-more"
+								type="button"
+								onclick={() => (levelsShown += LEVELS_PAGE_SIZE)}>
+								{m.stock_show_more({ count: sortedLines.length - levelsShown })}
+							</button>
+						{/if}
+					{/if}
+				</section>
 
-			<section class="card card-pad stack">
-				<div class="toolbar">
-					<h2 class="section-title">{m.stock_transactions()}</h2>
-					<label class="switch-field">
-						<Switch value={showSales} onchange={({ value }) => (showSales = value)} />
-						<span>{m.stock_show_sales()}</span>
-					</label>
-				</div>
-				<p class="muted">{m.stock_sold_auto_help()}</p>
-				{#if visibleTransactions.length === 0}
-					<p class="empty-state">{m.empty()}</p>
-				{:else}
-					<ul class="list">
-						{#each visibleTransactions as transaction (transaction.id)}
-							<li>
-								<div class="list-main">
-									<strong>{movementName(transaction)}</strong>
-									<span>
-										{dateTime(transaction.time)} ·
-										{transaction.records
-											.map(
-												(record) =>
-													`${localize(record.product_name, '')} ${record.amount} (${record.kind})`
-											)
-											.join(', ')}
-									</span>
-								</div>
-								<a
-									class="button-link secondary"
-									href={resolve('/stock/[groupId]/movements/[movementId]', {
-										groupId,
-										movementId: transaction.id
-									})}>{m.edit()}</a>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</section>
-			<section class="card card-pad stack">
-				<div>
-					<h2 class="section-title">{m.stock_graph()}</h2>
-					<p class="muted">{m.stock_graph_help()}</p>
-				</div>
-				{#if productOptions.length > 0}
-					<SearchSelect
-						label={m.stock_product()}
-						value={graphProduct?.product_id ?? ''}
-						options={productOptions}
-						onchange={(productId) => (graphProductId = productId)} />
-				{/if}
-				{#if loadingGraph}
-					<div class="center-stage"><div class="loader"></div></div>
-				{:else if graphSeries.length === 0}
-					<p class="empty-state">{m.stock_graph_empty()}</p>
-				{:else}
-					<LineChart
-						points={graphSeries}
-						label={m.stock_history()}
-						unit={` ${graphProduct?.stock_unit ?? ''}`} />
-				{/if}
-			</section>
+				<section class="card card-pad stack">
+					<div class="toolbar">
+						<h2 class="section-title">{m.stock_transactions()}</h2>
+						<label class="switch-field">
+							<Switch value={showSales} onchange={({ value }) => (showSales = value)} />
+							<span>{m.stock_show_sales()}</span>
+						</label>
+						<label class="field stock-search">
+							<input
+								type="search"
+								placeholder={m.stock_search_movements()}
+								aria-label={m.stock_search_movements()}
+								bind:value={movementsQuery} />
+						</label>
+					</div>
+					<p class="muted">{m.stock_sold_auto_help()}</p>
+					{#if visibleTransactions.length === 0}
+						<p class="empty-state">{m.empty()}</p>
+					{:else}
+						<ul class="list">
+							{#each shownTransactions as transaction (transaction.id)}
+								<li>
+									<div class="list-main">
+										<strong>{movementName(transaction)}</strong>
+										<span>{dateTime(transaction.time)}</span>
+									</div>
+									<a
+										class="button-link secondary"
+										href={resolve('/stock/[groupId]/movements/[movementId]', {
+											groupId,
+											movementId: transaction.id
+										})}>{m.edit()}</a>
+								</li>
+							{/each}
+						</ul>
+						{#if visibleTransactions.length > movementsShown}
+							<button
+								class="button-link secondary show-more"
+								type="button"
+								onclick={() => (movementsShown += MOVEMENTS_PAGE_SIZE)}>
+								{m.stock_show_more({ count: visibleTransactions.length - movementsShown })}
+							</button>
+						{/if}
+					{/if}
+				</section>
+			</div>
 		{/if}
 	</div>
 {/if}
 
 <style>
+	.show-more {
+		justify-self: center;
+	}
+	.stock-search {
+		margin-left: auto;
+	}
+	.stock-search input {
+		min-width: 12rem;
+	}
+	.sort-button {
+		padding: 0;
+		border: 0;
+		color: #969d98;
+		background: transparent;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.sort-button.active {
+		color: #e4e7e5;
+	}
+	.stock-columns {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 18px;
+		/* both cards share the row height, but their contents keep their natural height */
+		align-items: stretch;
+	}
+	.stock-columns > section {
+		align-content: start;
+	}
+	@media (max-width: 900px) {
+		.stock-columns {
+			grid-template-columns: 1fr;
+		}
+	}
+	/* Fixed column widths so the columns don't shift with the content. */
+	.stock-levels-table {
+		table-layout: fixed;
+	}
+	.stock-levels-table th:nth-child(2),
+	.stock-levels-table td:nth-child(2),
+	.stock-levels-table th:nth-child(3),
+	.stock-levels-table td:nth-child(3) {
+		width: 8rem;
+		text-align: right;
+	}
+	.stock-levels-table th:first-child,
+	.stock-levels-table td:first-child {
+		overflow-wrap: anywhere;
+	}
 	.stock-summary {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-		gap: 1rem;
+		gap: 0.75rem;
 	}
+	/* Shorter summary cards, so the two panels below fit on one screen. */
 	.stock-summary .card {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.1rem;
+		padding: 14px 18px;
 	}
 	.stock-summary strong {
-		font-size: 1.6rem;
+		font-size: 1.3rem;
 	}
 	.data-table {
 		width: 100%;
