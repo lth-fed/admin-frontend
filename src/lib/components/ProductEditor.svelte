@@ -7,14 +7,13 @@
 		getMe,
 		getProduct,
 		getActivity,
+		getStockHistory,
 		listActivityProducts,
 		listAddons,
 		listGroupProducts,
 		listGroupTree,
 		listProductTags,
 		listSalesTargets,
-		listStock,
-		listStockTransactions,
 		saveAddon,
 		saveProduct
 	} from '$lib/api/admin';
@@ -39,7 +38,6 @@
 	import * as m from '$lib/paraglide/messages';
 	import { OPEN_END, emptyProduct, linkedAddons, productBody, releaseMissed } from '$lib/product';
 	import { rememberProductView, storedProductView } from '$lib/product-view';
-	import { stockRealDelta } from '$lib/stock-kinds';
 	import { createDietaryPreferencesAddon } from '$lib/ticket-presets';
 	import {
 		defaultTransferGroups,
@@ -358,30 +356,24 @@
 		if (product.kind !== 'normal') return;
 		loadingHistory = true;
 		try {
-			const [transactions, stockLines] = await Promise.all([
-				listStockTransactions(product.group_id),
-				listStock(product.group_id)
-			]);
-			const movements = transactions
-				.flatMap((transaction) => {
-					const records = transaction.records.filter((record) => record.product_id === product.id);
-					if (records.length === 0) return [];
-					const delta = records.reduce(
-						(sum, record) => sum + stockRealDelta(record.kind, record.amount),
-						0
-					);
-					// Sales only move the sellable stock, so they leave the physical stock unchanged.
-					if (delta === 0) return [];
-					return [{ id: transaction.id, time: transaction.time, name: transaction.name, delta }];
+			const movements = await getStockHistory(product.id);
+			// The API lists movements oldest first; a running sum of their deltas is the stock
+			// level after each one (their total is the product's current stock).
+			let stock = 0;
+			history = movements
+				.map((movement) => {
+					const delta = movement.changes.reduce((sum, change) => sum + change.delta, 0);
+					stock += delta;
+					return {
+						id: movement.id,
+						time: movement.time,
+						name: movement.name,
+						delta,
+						stockAfter: stock
+					};
 				})
-				.sort((left, right) => right.time.localeCompare(left.time));
-			// Walk back from the current stock to get the level after each movement.
-			let stock = stockLines.find((line) => line.product_id === product.id)?.stock_real ?? 0;
-			history = movements.map((movement) => {
-				const stockAfter = stock;
-				stock -= movement.delta;
-				return { ...movement, stockAfter };
-			});
+				.filter((movement) => movement.delta !== 0)
+				.reverse();
 		} catch (cause) {
 			error = frontendError(cause);
 		} finally {
