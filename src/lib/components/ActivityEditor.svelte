@@ -1014,25 +1014,6 @@
 		</h1>
 	</div>
 	<div class="toolbar">
-		{#if id && canEdit}
-			<button
-				class="button-link secondary"
-				type="button"
-				disabled={saving}
-				onclick={() => void duplicateActivity()}>
-				<Copy size={17} />
-				{m.duplicate_activity()}
-			</button>
-			<button
-				class="button-link secondary danger-button"
-				type="button"
-				disabled={saving || !canDelete}
-				title={canDelete ? undefined : m.delete_activity_unavailable()}
-				onclick={() => void removeActivity()}>
-				<Trash2 size={17} />
-				{m.delete_activity()}
-			</button>
-		{/if}
 		<a class="button-link secondary" href={resolve('/')}><ArrowLeft size={18} /> {m.back()}</a>
 	</div>
 </header>
@@ -1203,9 +1184,9 @@
 									<ReleaseMissedPill product={baseTicketProduct} />
 								{/if}
 								{#if canEdit}
-									<a
-										class="button-link secondary"
-										href={resolve('/products/[id]', { id: baseTicketProduct.id })}>{m.edit()}</a>
+									{@const editUrl = `${resolve('/products/[id]', { id: baseTicketProduct.id })}?activity=${id}`}
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
+									<a class="button-link secondary" href={editUrl}>{m.edit()}</a>
 								{/if}
 							</div>
 						</div>
@@ -1315,9 +1296,9 @@
 									<div class="toolbar">
 										{#if releaseMissed(product)}<ReleaseMissedPill {product} />{/if}
 										{#if canEdit}
-											<a
-												class="button-link secondary"
-												href={resolve('/products/[id]', { id: product.id })}>{m.edit()}</a>
+											{@const editUrl = `${resolve('/products/[id]', { id: product.id })}?activity=${id}`}
+											<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
+											<a class="button-link secondary" href={editUrl}>{m.edit()}</a>
 										{/if}
 									</div>
 								</li>{/each}
@@ -1645,13 +1626,13 @@
 					<h2 class="section-title">{m.activity_linked_items()}</h2>
 					<ul class="list">
 						{#each linkedItems as product (product.id)}
+							{@const editUrl = `${resolve('/products/[id]', { id: product.id })}?activity=${id}`}
 							<li>
 								<div class="list-main">
 									<strong>{localize(product.name, '')}</strong><span>{kronor(product.price)}</span>
 								</div>
-								<a
-									class="button-link secondary"
-									href={resolve('/products/[id]', { id: product.id })}>{m.edit()}</a>
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
+								<a class="button-link secondary" href={editUrl}>{m.edit()}</a>
 							</li>
 						{:else}<li class="empty-state">{m.empty()}</li>{/each}
 					</ul>
@@ -1660,18 +1641,18 @@
 					<h2 class="section-title">{m.activity_linked_questionnaires()}</h2>
 					<ul class="list">
 						{#each linkedQuestionnaires as product (product.id)}
+							{@const editUrl = `${resolve('/questionnaires/[id]', { id: product.id })}?activity=${id}&edit=1`}
 							<li>
 								<div class="list-main">
 									<strong>{localize(product.name, '')}</strong>
 								</div>
-								<a
-									class="button-link secondary"
-									href={resolve('/questionnaires/[id]', { id: product.id })}>{m.edit()}</a>
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
+								<a class="button-link secondary" href={editUrl}>{m.edit()}</a>
 							</li>
 						{:else}<li class="empty-state">{m.empty()}</li>{/each}
 					</ul>
 					{#if canEdit}
-						{@const newQuestionnaireUrl = `${resolve('/questionnaires/new')}?group=${form.sales_target_group_id}`}
+						{@const newQuestionnaireUrl = `${resolve('/questionnaires/new')}?activity=${id}`}
 						<div class="section-heading">
 							<h3 class="section-title">{m.activity_add_questionnaire()}</h3>
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
@@ -1741,6 +1722,24 @@
 					<Download size={17} />
 					{reporting ? m.downloading_report() : m.download_report()}
 				</button>
+				{#if id && canEdit}
+					<button
+						class="button-link secondary"
+						type="button"
+						disabled={saving}
+						onclick={() => void duplicateActivity()}>
+						<Copy size={17} />
+						{m.duplicate_activity()}
+					</button>
+					<button
+						class="button-link secondary danger-button"
+						type="button"
+						disabled={saving || !canDelete}
+						title={canDelete ? undefined : m.delete_activity_unavailable()}
+						onclick={() => void removeActivity()}>
+						<Trash2 size={17} />
+					</button>
+				{/if}
 				<button
 					class="button-link secondary"
 					type="button"

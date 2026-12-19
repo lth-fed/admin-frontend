@@ -226,8 +226,6 @@
 			</section>
 		{/if}
 		<div class="editor-action-dock">
-			<button class="button-link" type="submit" disabled={!canEdit || saving}
-				>{saving ? m.saving() : m.save()}</button>
 			{#if id}<button
 					class="button-link secondary danger-button"
 					type="button"
@@ -235,6 +233,8 @@
 					title={assigned ? m.unassign_addon_before_delete() : undefined}
 					onclick={() => void remove()}><Trash2 size={17} /> {m.delete()}</button
 				>{/if}
+			<button class="button-link" type="submit" disabled={!canEdit || saving}
+				>{saving ? m.saving() : m.save()}</button>
 		</div>
 	</form>
 {/if}

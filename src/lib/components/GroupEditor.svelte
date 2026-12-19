@@ -568,13 +568,13 @@
 			</section>
 		{/if}
 		{#if directAdmin && editorTab === 'details'}<div class="editor-action-dock">
-				<button class="button-link" type="submit" disabled={saving}
-					>{saving ? m.saving() : m.save()}</button
-				><button
+				<button
 					class="button-link secondary danger-button"
 					type="button"
 					disabled={saving}
-					onclick={() => void hide()}>{m.delete()}</button>
+					onclick={() => void hide()}>{m.delete()}</button
+				><button class="button-link" type="submit" disabled={saving}
+					>{saving ? m.saving() : m.save()}</button>
 			</div>{/if}
 	</form>
 {/if}

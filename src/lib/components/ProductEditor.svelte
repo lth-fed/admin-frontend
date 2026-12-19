@@ -115,6 +115,22 @@
 	let abvInvalid = $state(false);
 
 	const isTicket = $derived(form.kind === 'ticket');
+	const kindLabel = $derived(
+		form.kind === 'ticket'
+			? m.product_kind_ticket()
+			: form.kind === 'questionnaire'
+				? m.product_kind_questionnaire()
+				: form.kind === 'activityvisibility'
+					? m.product_kind_visibility()
+					: m.product_kind_normal()
+	);
+	const emptyName = $derived(
+		form.kind === 'ticket'
+			? m.empty_ticket()
+			: form.kind === 'questionnaire'
+				? m.empty_questionnaire()
+				: m.empty_product()
+	);
 	/** The reduced (alcohol) view only applies to non-ticket products; ticket kinds never use it. */
 	const simplifiedView = $derived(viewChoice === 'simplified' && !isTicket);
 	/** `i32::MAX` — anything above 1e9 means "unlimited stock". Tickets always sell a fixed count. */
@@ -184,8 +200,23 @@
 		availableAddons.some((addon) => addon.is_dietary_preferences)
 	);
 	const dirty = $derived(savedSnapshot !== '' && serialize() !== savedSnapshot);
-	/** Where the back button goes: the activity for ticket kinds, otherwise the products page. */
-	const backActivityId = $derived(isTicket ? activityId || (form.activity_ids[0] ?? '') : '');
+	/** Activity the editor was opened from (or, for ticket kinds, the product's activity). */
+	const backActivityId = $derived(activityId || (isTicket ? (form.activity_ids[0] ?? '') : ''));
+	/** Items/questionnaires return to the activity's Linking tab; tickets to its Tickets tab. */
+	const backUrl = $derived(
+		backActivityId
+			? form.kind === 'normal' || form.kind === 'questionnaire'
+				? resolve('/activities/[id]?tab=products', { id: backActivityId })
+				: resolve('/activities/[id]?tab=tickets', { id: backActivityId })
+			: resolve('/products')
+	);
+	const duplicateUrl = $derived.by(() => {
+		if (!id) return '';
+		const parts = [`copy=${encodeURIComponent(id)}`];
+		if (activityId) parts.push(`activity=${encodeURIComponent(activityId)}`);
+		if (groupId) parts.push(`group=${encodeURIComponent(groupId)}`);
+		return `${resolve('/products/new')}?${parts.join('&')}`;
+	});
 	/** Picture shown for the current image id (either the stored one or a fresh upload). */
 	const imageUrl = $derived(
 		original?.image_url && original.image_id === form.image_id ? original.image_url : null
@@ -547,7 +578,14 @@
 			savedSnapshot = serialize();
 			if (!id) {
 				allowNavigation = true;
-				await goto(resolve('/products/[id]', { id: productId }), { replaceState: true });
+				const parts = [];
+				if (activityId) parts.push(`activity=${encodeURIComponent(activityId)}`);
+				if (groupId) parts.push(`group=${encodeURIComponent(groupId)}`);
+				const query = parts.length ? `?${parts.join('&')}` : '';
+				// eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended
+				await goto(`${resolve('/products/[id]', { id: productId })}${query}`, {
+					replaceState: true
+				});
 			}
 		} catch (cause) {
 			error = frontendError(cause);
@@ -563,11 +601,7 @@
 		try {
 			await deleteProduct(id);
 			allowNavigation = true;
-			await goto(
-				backActivityId
-					? resolve('/activities/[id]?tab=tickets', { id: backActivityId })
-					: resolve('/products')
-			);
+			await goto(backUrl);
 		} catch (cause) {
 			error = frontendError(cause);
 		} finally {
@@ -579,14 +613,10 @@
 <header class="page-header edit-page-header">
 	<div>
 		<p class="eyebrow">{m.products()}</p>
-		<h1>{m.product()} · {localize(form.name, '').trim() || m.empty_product()}</h1>
+		<h1>{kindLabel} · {localize(form.name, '').trim() || emptyName}</h1>
 	</div>
 	<div class="toolbar">
-		<a
-			class="button-link secondary"
-			href={backActivityId
-				? resolve('/activities/[id]?tab=tickets', { id: backActivityId })
-				: resolve('/products')}><ArrowLeft size={18} /> {m.back()}</a>
+		<a class="button-link secondary" href={backUrl}><ArrowLeft size={18} /> {m.back()}</a>
 	</div>
 </header>
 
@@ -1079,10 +1109,7 @@
 		{/if}
 
 		<div class="editor-action-dock">
-			<button class="button-link" type="submit" disabled={saving}
-				>{saving ? m.saving() : m.save()}</button>
 			{#if id}
-				{@const duplicateUrl = `${resolve('/products/new')}?copy=${id}`}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
 				<a class="button-link secondary" href={duplicateUrl}>{m.product_duplicate()}</a>
 				<button
@@ -1094,6 +1121,8 @@
 					{m.delete_product()}
 				</button>
 			{/if}
+			<button class="button-link" type="submit" disabled={saving}
+				>{saving ? m.saving() : m.save()}</button>
 		</div>
 	</form>
 {/if}

@@ -7,7 +7,6 @@
 	import ActiveGroupPicker from '$lib/components/ActiveGroupPicker.svelte';
 	import { localize, sortByLocalizedName } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
-	import { Plus } from '@lucide/svelte';
 
 	let groups = $state<Group[]>([]);
 	let adminGroupIds = $state<string[]>([]);
@@ -85,10 +84,6 @@
 			{adminGroupIds}
 			value={groupId}
 			onchange={selectGroup} />
-		<a class="button-link" href="{resolve('/questionnaires/new')}?group={groupId}">
-			<Plus size={17} />
-			{m.new_questionnaire()}
-		</a>
 	</div>
 </header>
 
@@ -105,19 +100,19 @@
 		{#if loadingList}
 			<div class="center-stage"><div class="loader"></div></div>
 		{:else if sorted.length === 0}
-			<p class="empty-state">{m.empty()}</p>
+			<p class="empty-state">{m.questionnaires_empty()}</p>
 		{:else}
 			<ul class="list">
 				{#each sorted as product (product.id)}
 					<li>
 						<div class="list-main">
-							<strong>{localize(product.name, m.empty_product())}</strong>
+							<strong>{localize(product.name, m.empty_questionnaire())}</strong>
 							<span>{localize(product.description, '').trim() || m.empty()}</span>
 						</div>
 						<a
 							class="button-link secondary"
 							href="{resolve('/questionnaires/[id]', { id: product.id })}?group={groupId}">
-							{m.edit()}
+							{m.questionnaire_view_results()}
 						</a>
 					</li>
 				{/each}

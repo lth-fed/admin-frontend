@@ -108,6 +108,7 @@
 			{placeholder}
 			{disabled}
 			onfocus={() => (open = true)}
+			onclick={() => (open = true)}
 			oninput={(e) => {
 				const next = e.currentTarget.value;
 				inputValue = next;

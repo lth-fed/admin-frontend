@@ -4,18 +4,14 @@
 	import {
 		deleteAddon,
 		deleteProduct,
-		getMe,
+		getActivity,
 		getProduct,
 		listAddons,
-		listGroupTree,
-		listSalesTargets,
 		saveAddon,
 		saveProduct
 	} from '$lib/api/admin';
 	import { frontendError } from '$lib/api/client';
-	import type { AdminSalesTarget, AvailableAddon, Group, PutProduct } from '$lib/api/types';
-	import { administrableGroups, resolveActiveGroup } from '$lib/active-group';
-	import GroupTreePicker from '$lib/components/GroupTreePicker.svelte';
+	import type { AvailableAddon, PutProduct } from '$lib/api/types';
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
 	import { localize } from '$lib/i18n';
 	import * as m from '$lib/paraglide/messages';
@@ -24,12 +20,25 @@
 	import { ArrowLeft, Plus, Trash2 } from '@lucide/svelte';
 	import { Switch } from '@svar-ui/svelte-core';
 
-	let { id, groupId = '' }: { id: string | null; groupId?: string } = $props();
+	let {
+		id,
+		groupId = '',
+		activityId = ''
+	}: {
+		id: string | null;
+		groupId?: string;
+		activityId?: string;
+	} = $props();
+	/** Opened from an activity's Linking tab: return there instead of the questionnaire list. */
+	const backUrl = $derived(
+		activityId
+			? resolve('/activities/[id]?tab=products', { id: activityId })
+			: resolve('/questionnaires')
+	);
 
 	let loading = $state(true);
 	let saving = $state(false);
 	let error = $state<string | null>(null);
-	let groups = $state<Group[]>([]);
 	let previousAddons = $state<AvailableAddon[]>([]);
 	let form = $state<PutProduct>(emptyProduct());
 	let questions = $state<AvailableAddon[]>([]);
@@ -55,76 +64,65 @@
 		};
 	}
 
-	function selectTarget(group: string, targets: AdminSalesTarget[]): AdminSalesTarget | undefined {
-		const groupEntry = groups.find((entry) => entry.id === group);
-		return (
-			targets.find((target) => target.group_id === group) ??
-			targets.find((target) =>
-				groupEntry
-					? groupEntry.path.startsWith(`${target.group_path}.`) ||
-						groupEntry.path === target.group_path
-					: false
-			) ??
-			targets[0]
-		);
-	}
-
-	function applyProductDefaults(base: PutProduct, group: string, targetId: string): PutProduct {
+	function newQuestionnaire(
+		activityId: string,
+		groupId: string,
+		salesTargetId: string,
+		allowedGroupIds: string[]
+	): PutProduct {
 		const start = new Date();
 		const stop = new Date(start.getTime() + 100 * 365 * 86_400_000);
 		return {
-			...base,
+			...emptyProduct(salesTargetId, undefined, groupId),
 			kind: 'questionnaire',
-			group_id: base.group_id || group,
-			sales_target_id: base.sales_target_id || targetId,
-			price: 0,
-			bookkeeping_tag_ids: [],
-			bookkeeping_prices: [],
+			activity_ids: [activityId],
+			group_id: groupId,
+			sales_target_id: salesTargetId,
 			sales_stock: 2_147_483_647,
-			stock_unit: 'st',
-			stock_price: 0,
-			max_uses: 1,
-			sales_start: base.sales_start || start.toISOString(),
-			sales_stop: base.sales_stop || stop.toISOString(),
-			resale_start: base.resale_start || start.toISOString(),
-			resale_stop: base.resale_stop || start.toISOString(),
-			store_general_sales: false,
-			store_online_self_serve: false,
-			tickets_guaranteed: false,
-			tickets_require_other: false,
-			allowed_group_ids: base.allowed_group_ids.length > 0 ? base.allowed_group_ids : [group],
-			transfer_group_ids: [],
+			sales_start: start.toISOString(),
+			sales_stop: stop.toISOString(),
+			resale_start: start.toISOString(),
+			resale_stop: start.toISOString(),
+			allowed_group_ids: allowedGroupIds,
 			addons: []
 		};
 	}
 
+	function questionnaireUrl(productId: string): string {
+		const parts = [];
+		if (groupId) parts.push(`group=${encodeURIComponent(groupId)}`);
+		if (activityId) parts.push(`activity=${encodeURIComponent(activityId)}`);
+		const query = parts.length ? `?${parts.join('&')}` : '';
+		return `${resolve('/questionnaires/[id]', { id: productId })}${query}`;
+	}
+
 	$effect(() => {
-		void load(id, groupId);
+		void load(id, activityId);
 	});
 
-	async function load(productId: string | null, selectedGroup: string): Promise<void> {
+	async function load(productId: string | null, activity: string): Promise<void> {
 		loading = true;
 		error = null;
 		try {
-			const [me, tree, targets] = await Promise.all([getMe(), listGroupTree(), listSalesTargets()]);
-			groups = tree;
-			const group =
-				selectedGroup ||
-				resolveActiveGroup('questionnaires', tree, me.admin_group_ids) ||
-				administrableGroups(tree, me.admin_group_ids)[0]?.id ||
-				'';
-			const target = selectTarget(group, targets);
 			if (productId) {
 				const product = await getProduct(productId);
 				const addons = await listAddons({ productId });
 				previousAddons = addons;
-				form = applyProductDefaults(productBody(product, []), product.group_id, target?.id ?? '');
+				form = productBody(product, []);
 				questions = linkedAddons(product, addons);
 			} else {
-				form = applyProductDefaults(
-					emptyProduct(target?.id ?? '', undefined, group),
-					group,
-					target?.id ?? ''
+				if (!activity) throw new Error(m.not_found());
+				const activityData = await getActivity(activity);
+				const baseTicket = await getProduct(activityData.base_ticket);
+				// A questionnaire starts with the activity's visibility; editors only manage its questions.
+				const allowed = baseTicket.allowed_group_ids.length
+					? baseTicket.allowed_group_ids
+					: [activityData.sales_target_group_id];
+				form = newQuestionnaire(
+					activity,
+					activityData.sales_target_group_id,
+					baseTicket.sales_target_id,
+					allowed
 				);
 				questions = [emptyQuestion()];
 			}
@@ -252,9 +250,9 @@
 			previousAddons = cleaned;
 			form = base;
 			toasts.show('success', m.questionnaire_saved());
-			if (!id) {
-				await goto(resolve('/questionnaires/[id]', { id: productId }), { replaceState: true });
-			}
+			const destination = !id && activityId ? backUrl : questionnaireUrl(productId);
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- helper returns a resolved route with its query
+			await goto(destination);
 		} catch (cause) {
 			error = frontendError(cause);
 		} finally {
@@ -267,7 +265,7 @@
 		saving = true;
 		try {
 			await deleteProduct(id);
-			await goto(resolve('/questionnaires'));
+			await goto(backUrl);
 		} catch (cause) {
 			error = frontendError(cause);
 		} finally {
@@ -279,11 +277,12 @@
 <header class="page-header edit-page-header">
 	<div>
 		<p class="eyebrow">{m.nav_questionnaires()}</p>
-		<h1>{m.product()} · {localize(form.name, '').trim() || m.empty_product()}</h1>
+		<h1>
+			{m.product_kind_questionnaire()} · {localize(form.name, '').trim() || m.empty_questionnaire()}
+		</h1>
 	</div>
 	<div class="toolbar">
-		<a class="button-link secondary" href={resolve('/questionnaires')}
-			><ArrowLeft size={18} /> {m.back()}</a>
+		<a class="button-link secondary" href={backUrl}><ArrowLeft size={18} /> {m.back()}</a>
 	</div>
 </header>
 
@@ -309,16 +308,6 @@
 				labelEn={m.description_en()}
 				multiline
 				onchange={(description) => (form = { ...form, description })} />
-		</section>
-		<section class="card card-pad stack">
-			<h2>{m.visibility_access()}</h2>
-			<GroupTreePicker
-				{groups}
-				selectedIds={form.allowed_group_ids}
-				inheritDescendants
-				onchange={(allowed_group_ids) => {
-					form = { ...form, allowed_group_ids };
-				}} />
 		</section>
 		<section class="card card-pad stack">
 			<div class="section-heading">
@@ -404,9 +393,6 @@
 			{/each}
 		</section>
 		<div class="editor-action-dock">
-			<button class="button-link" type="submit" disabled={saving}>
-				{saving ? m.saving() : m.save()}
-			</button>
 			{#if id}
 				<button
 					class="button-link secondary danger-button"
@@ -417,6 +403,9 @@
 					{m.delete_product()}
 				</button>
 			{/if}
+			<button class="button-link" type="submit" disabled={saving}>
+				{saving ? m.saving() : m.save()}
+			</button>
 		</div>
 	</form>
 {/if}
