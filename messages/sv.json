@@ -470,7 +470,6 @@
 	"scanner_unavailable": "Kunde inte starta kameran",
 	"stock_records": "Lagerrader",
 	"edit_stock_transaction": "Redigera lagerrörelse",
-	"edit_stock_transaction_help": "När du sparar återställs den tidigare rörelsen och den nya tillämpas.",
 	"stock_products": "Produkter",
 	"stock_value": "Lagervärde",
 	"stock_low": "Lågt lager (≤5)",

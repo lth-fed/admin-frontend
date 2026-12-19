@@ -5,9 +5,9 @@
 	import { frontendError } from '$lib/api/client';
 	import type { AdminProduct, AvailableAddon, PurchasedTicket } from '$lib/api/types';
 	import { localize, type Localized } from '$lib/i18n';
+	import BackButton from '$lib/components/BackButton.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { linkedAddons } from '$lib/product';
-	import { ArrowLeft } from '@lucide/svelte';
 
 	let {
 		id,
@@ -106,7 +106,7 @@
 		</h1>
 	</div>
 	<div class="toolbar">
-		<a class="button-link secondary" href={backUrl}><ArrowLeft size={18} /> {m.back()}</a>
+		<BackButton href={backUrl} />
 	</div>
 </header>
 

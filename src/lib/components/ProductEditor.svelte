@@ -35,6 +35,7 @@
 	import { administrableGroups, resolveActiveGroup } from '$lib/active-group';
 	import { copiedLocalizedTitle, dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import { uploadImage } from '$lib/image';
+	import BackButton from '$lib/components/BackButton.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { OPEN_END, emptyProduct, linkedAddons, productBody, releaseMissed } from '$lib/product';
 	import { rememberProductView, storedProductView } from '$lib/product-view';
@@ -47,7 +48,7 @@
 		TRANSFER_STOP
 	} from '$lib/transfer-settings';
 	import { toasts } from '$lib/toasts.svelte';
-	import { ArrowLeft, LayoutList, Plus, Trash2, Wine } from '@lucide/svelte';
+	import { LayoutList, Plus, Trash2, Wine } from '@lucide/svelte';
 	import { Switch } from '@svar-ui/svelte-core';
 
 	let {
@@ -646,7 +647,7 @@
 		try {
 			await deleteProduct(id);
 			allowNavigation = true;
-			await goto(backUrl);
+			await goto(backUrl, { replaceState: true });
 		} catch (cause) {
 			error = frontendError(cause);
 		} finally {
@@ -662,7 +663,7 @@
 			<h1>{kindLabel} · {localize(form.name, '').trim() || emptyName}</h1>
 		</div>
 		<div class="toolbar">
-			<a class="button-link secondary" href={backUrl}><ArrowLeft size={18} /> {m.back()}</a>
+			<BackButton href={backUrl} />
 		</div>
 	</header>
 

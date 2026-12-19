@@ -470,7 +470,6 @@
 	"scanner_unavailable": "Could not start the camera",
 	"stock_records": "Stock records",
 	"edit_stock_transaction": "Edit stock movement",
-	"edit_stock_transaction_help": "Saving reverses the previous movement and applies the new one.",
 	"stock_products": "Products",
 	"stock_value": "Stock value",
 	"stock_low": "Low stock (≤5)",

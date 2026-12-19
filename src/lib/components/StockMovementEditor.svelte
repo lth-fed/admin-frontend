@@ -28,6 +28,7 @@
 	import StockReconciliation from '$lib/components/StockReconciliation.svelte';
 	import { localize, sortByLocalizedName } from '$lib/i18n';
 	import { stockKindLabel } from '$lib/stock-kinds';
+	import BackButton from '$lib/components/BackButton.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { toasts } from '$lib/toasts.svelte';
@@ -429,7 +430,7 @@
 		</h1>
 	</div>
 	<div class="toolbar">
-		<a class="button-link secondary" href={resolve('/stock/[groupId]', { groupId })}>{m.back()}</a>
+		<BackButton href={resolve('/stock/[groupId]', { groupId })} icon={false} />
 	</div>
 </header>
 
@@ -441,7 +442,6 @@
 {:else}
 	<form class="stack" novalidate onsubmit={save}>
 		{#if error}<p class="error-banner" role="alert">{error}</p>{/if}
-		{#if existingId}<p class="info-banner">{m.edit_stock_transaction_help()}</p>{/if}
 		{#if takesOutWithoutActivity}<p class="info-banner" role="status">
 				{m.stock_take_out_no_activity_warning()}
 			</p>{/if}

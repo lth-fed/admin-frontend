@@ -8,9 +8,10 @@
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
 	import { uploadImage } from '$lib/image';
 	import { localize } from '$lib/i18n';
+	import BackButton from '$lib/components/BackButton.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { toasts } from '$lib/toasts.svelte';
-	import { ArrowLeft } from '@lucide/svelte';
+
 	import { Switch } from '@svar-ui/svelte-core';
 
 	let parent = $state<Group | null>(null);
@@ -184,7 +185,7 @@
 			{m.new_child_group()}{parent ? ` · ${localize(parent.name, parent.path)}` : ''}
 		</h1>
 	</div>
-	<a class="button-link secondary" href={resolve('/groups')}><ArrowLeft size={18} /> {m.back()}</a>
+	<BackButton href={resolve('/groups')} />
 </header>
 
 {#if loading}

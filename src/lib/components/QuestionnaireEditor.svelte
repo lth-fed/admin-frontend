@@ -14,10 +14,11 @@
 	import type { AvailableAddon, PutProduct } from '$lib/api/types';
 	import LocalizedField from '$lib/components/LocalizedField.svelte';
 	import { localize } from '$lib/i18n';
+	import BackButton from '$lib/components/BackButton.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { emptyProduct, linkedAddons, productBody } from '$lib/product';
 	import { toasts } from '$lib/toasts.svelte';
-	import { ArrowLeft, Plus, Trash2 } from '@lucide/svelte';
+	import { Plus, Trash2 } from '@lucide/svelte';
 	import { Switch } from '@svar-ui/svelte-core';
 
 	let {
@@ -252,7 +253,7 @@
 			toasts.show('success', m.questionnaire_saved());
 			const destination = !id && activityId ? backUrl : questionnaireUrl(productId);
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- helper returns a resolved route with its query
-			await goto(destination);
+			await goto(destination, { replaceState: true });
 		} catch (cause) {
 			error = frontendError(cause);
 		} finally {
@@ -265,7 +266,7 @@
 		saving = true;
 		try {
 			await deleteProduct(id);
-			await goto(backUrl);
+			await goto(backUrl, { replaceState: true });
 		} catch (cause) {
 			error = frontendError(cause);
 		} finally {
@@ -282,7 +283,7 @@
 		</h1>
 	</div>
 	<div class="toolbar">
-		<a class="button-link secondary" href={backUrl}><ArrowLeft size={18} /> {m.back()}</a>
+		<BackButton href={backUrl} />
 	</div>
 </header>
 

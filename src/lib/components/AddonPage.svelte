@@ -19,8 +19,9 @@
 	import { linkedAddons, productBody } from '$lib/product';
 	import { toasts } from '$lib/toasts.svelte';
 	import { localize, sortByLocalizedName } from '$lib/i18n';
+	import BackButton from '$lib/components/BackButton.svelte';
 	import * as m from '$lib/paraglide/messages';
-	import { ArrowLeft, Trash2 } from '@lucide/svelte';
+	import { Trash2 } from '@lucide/svelte';
 
 	let {
 		id,
@@ -171,7 +172,7 @@
 		try {
 			await deleteAddon(id);
 			allowNavigation = true;
-			await goto(backUrl);
+			await goto(backUrl, { replaceState: true });
 		} catch (cause) {
 			allowNavigation = false;
 			error = frontendError(cause) ?? m.error_title();
@@ -190,7 +191,7 @@
 				: ''}
 		</h1>
 	</div>
-	<a class="button-link secondary" href={backUrl}><ArrowLeft size={18} /> {m.back()}</a>
+	<BackButton href={backUrl} />
 </header>
 {#if error}<p class="error-banner" role="alert">{error}</p>{/if}
 {#if loading}<div class="center-stage">

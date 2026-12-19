@@ -66,11 +66,12 @@
 	import { copiedLocalizedTitle, dateTime, kronor, localize, sortByLocalizedName } from '$lib/i18n';
 	import { uploadImage, uploadRandomColorImage } from '$lib/image';
 	import { cropActivityImage } from '$lib/crop-image';
+	import BackButton from '$lib/components/BackButton.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { copyTicketAddon } from '$lib/ticket-presets';
 	import { isVisibilityProduct, linkedAddons, productBody, releaseMissed } from '$lib/product';
 	import { defaultTransferGroups, sameGroups } from '$lib/transfer-settings';
-	import { ArrowLeft, Copy, Download, Eye, EyeOff, Plus, Send, Trash2 } from '@lucide/svelte';
+	import { Copy, Download, Eye, EyeOff, Plus, Send, Trash2 } from '@lucide/svelte';
 	import { Switch } from '@svar-ui/svelte-core';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { toasts } from '$lib/toasts.svelte';
@@ -1014,7 +1015,7 @@
 		</h1>
 	</div>
 	<div class="toolbar">
-		<a class="button-link secondary" href={resolve('/')}><ArrowLeft size={18} /> {m.back()}</a>
+		<BackButton href={resolve('/')} />
 	</div>
 </header>
 

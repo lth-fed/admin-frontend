@@ -37,9 +37,10 @@
 	import GroupReaders from '$lib/components/GroupReaders.svelte';
 	import GroupSales from '$lib/components/GroupSales.svelte';
 	import { uploadImage } from '$lib/image';
+	import BackButton from '$lib/components/BackButton.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { toasts } from '$lib/toasts.svelte';
-	import { ArrowLeft } from '@lucide/svelte';
+
 	import { Switch } from '@svar-ui/svelte-core';
 	import { SvelteMap } from 'svelte/reactivity';
 
@@ -351,7 +352,7 @@
 				: ''}
 		</h1>
 	</div>
-	<a class="button-link secondary" href={resolve('/groups')}><ArrowLeft size={18} /> {m.back()}</a>
+	<BackButton href={resolve('/groups')} />
 </header>
 
 {#if loading}<div class="center-stage">

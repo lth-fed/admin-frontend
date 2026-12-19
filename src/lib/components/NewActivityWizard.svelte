@@ -18,9 +18,10 @@
 	import GroupTreePicker from '$lib/components/GroupTreePicker.svelte';
 	import { uploadImage, uploadRandomColorImage } from '$lib/image';
 	import { cropActivityImage } from '$lib/crop-image';
+	import BackButton from '$lib/components/BackButton.svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { toasts } from '$lib/toasts.svelte';
-	import { ArrowLeft } from '@lucide/svelte';
+
 	import { parseCoordinate } from '$lib/coordinates';
 
 	function initialActivityTimes(): { start: string; end: string } {
@@ -247,7 +248,7 @@
 		<p class="eyebrow">{m.new_activity()}</p>
 		<h1>{m.new_activity()}</h1>
 	</div>
-	<a class="button-link secondary" href={resolve('/')}><ArrowLeft size={18} /> {m.back()}</a>
+	<BackButton href={resolve('/')} />
 </header>
 
 <ActivityTabs
