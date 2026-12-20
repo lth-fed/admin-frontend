@@ -14,6 +14,8 @@
 		disabled = false,
 		/** Accept text that is not one of the options as the value. */
 		allowCustom = false,
+		/** Focus the input on mount (which also opens the option list). */
+		focusOnMount = false,
 		emptyLabel = m.empty(),
 		/** Renders an option's content, e.g. a name plus an id. */
 		children,
@@ -28,6 +30,7 @@
 		showLabel?: boolean;
 		disabled?: boolean;
 		allowCustom?: boolean;
+		focusOnMount?: boolean;
 		emptyLabel?: string;
 		children?: Snippet<[{ option: Option }]>;
 		onquery?: (query: string) => void;
@@ -47,6 +50,7 @@
 	let inputValue = $derived(selectedLabel);
 	let open = $state(false);
 	let query = $state('');
+	let inputElement = $state<HTMLElement | null>(null);
 	/** A click/Enter on an option wins over committing the typed filter text on close. */
 	let selectedFromList = false;
 	const filtered = $derived.by(() => {
@@ -61,6 +65,9 @@
 		if (options.some((option) => option.label.toLowerCase() === custom.toLowerCase()))
 			return matches;
 		return [...matches, { id: custom, label: custom }];
+	});
+	$effect(() => {
+		if (focusOnMount) inputElement?.focus();
 	});
 </script>
 
@@ -103,6 +110,7 @@
 			selectedFromList = false;
 		}}>
 		<Combobox.Input
+			bind:ref={inputElement}
 			autocomplete="off"
 			aria-label={label}
 			{placeholder}

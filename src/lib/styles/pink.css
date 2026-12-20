@@ -304,6 +304,36 @@ html[data-theme='pink'] .product-search input {
 html[data-theme='pink'] .product-card-description {
 	color: #7e4d61;
 }
+/* Mock sales categories (products page proof of concept). */
+html[data-theme='pink'] .category-toggle {
+	border-color: #f0d2e0;
+	color: #201318;
+	background: #ffffff;
+}
+html[data-theme='pink'] .category-box:hover .category-toggle,
+html[data-theme='pink'] .category-box.open .category-toggle {
+	border-color: #e5bcd1;
+}
+html[data-theme='pink'] .category-count,
+html[data-theme='pink'] .category-add-title {
+	color: #7e4d61;
+}
+html[data-theme='pink'] .category-name {
+	color: #201318;
+}
+html[data-theme='pink'] .category-box:hover .category-name,
+html[data-theme='pink'] .category-name:focus {
+	border-color: #e5bcd1;
+	background: #ffffff;
+}
+html[data-theme='pink'] .category-popover {
+	border-color: #f0d2e0;
+	background: #ffffff;
+	box-shadow: 0 12px 30px rgb(200 56 124 / 0.18);
+}
+html[data-theme='pink'] .category-add {
+	border-top-color: #f0d2e0;
+}
 html[data-theme='pink'] .product-card-foot {
 	border-top-color: #f0d2e0;
 }

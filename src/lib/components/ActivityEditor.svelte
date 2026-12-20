@@ -70,6 +70,12 @@
 	import * as m from '$lib/paraglide/messages';
 	import { copyTicketAddon } from '$lib/ticket-presets';
 	import { isVisibilityProduct, linkedAddons, productBody, releaseMissed } from '$lib/product';
+	// PROOF OF CONCEPT: mock sales categories (localStorage), see sales-categories.ts.
+	import {
+		loadSalesCategories,
+		mergeSalesCategoriesByName,
+		type SalesCategory
+	} from '$lib/sales-categories';
 	import { defaultTransferGroups, sameGroups } from '$lib/transfer-settings';
 	import { Copy, Download, Eye, EyeOff, Plus, Send, Trash2 } from '@lucide/svelte';
 	import { Switch } from '@svar-ui/svelte-core';
@@ -108,6 +114,17 @@
 	let detailedTicketKinds = $state<AdminProduct[]>([]);
 	let availableItems = $state<AdminProduct[]>([]);
 	let linkingItemId = $state<string | null>(null);
+	let importingGroupId = $state<string | null>(null);
+	// PROOF OF CONCEPT: mock sales categories and whether each one is "used" for the activity.
+	let salesCategories = $state<SalesCategory[]>([]);
+	const usedCategoryIds = new SvelteSet<string>();
+
+	// PROOF OF CONCEPT: read the mock categories for every administered group and merge same names.
+	$effect(() => {
+		salesCategories = mergeSalesCategoriesByName(
+			adminGroupIds.flatMap((groupId) => loadSalesCategories(groupId))
+		);
+	});
 	let baseTicketId = $state('');
 	let owners = $state<PurchasedTicket[]>([]);
 	let verifiedTicketHolders = $state(0);
@@ -176,16 +193,6 @@
 	const linkedQuestionnaires = $derived(
 		sortByLocalizedName(
 			detailedTicketKinds.filter((product) => product.kind === 'questionnaire'),
-			(product) => product.name
-		)
-	);
-	const unlinkedItems = $derived(
-		sortByLocalizedName(
-			availableItems.filter(
-				(product) =>
-					product.kind === 'normal' &&
-					!detailedTicketKinds.some((linked) => linked.id === product.id)
-			),
 			(product) => product.name
 		)
 	);
@@ -331,6 +338,33 @@
 			north,
 			east
 		});
+	}
+
+	/** Links every not-yet-linked normal product owned by the group to this activity. */
+	async function importGroupProducts(groupId: string): Promise<void> {
+		if (!id) return;
+		const products = availableItems.filter(
+			(product) =>
+				product.kind === 'normal' &&
+				product.group_id === groupId &&
+				!detailedTicketKinds.some((linked) => linked.id === product.id)
+		);
+		if (products.length === 0) return;
+		importingGroupId = groupId;
+		try {
+			for (const product of products) await linkActivityItem(id, product.id);
+			detailedTicketKinds = await listActivityProducts(id);
+		} catch (cause) {
+			error = frontendError(cause);
+		} finally {
+			importingGroupId = null;
+		}
+	}
+
+	/** PROOF OF CONCEPT: local-only checkbox state; nothing is linked or saved. */
+	function toggleCategoryUsed(categoryId: string, used: boolean): void {
+		if (used) usedCategoryIds.add(categoryId);
+		else usedCategoryIds.delete(categoryId);
 	}
 
 	async function linkItem(productId: string): Promise<void> {
@@ -1691,27 +1725,58 @@
 							})}?activity={id}">{m.activity_take_out_stock()}</a>
 					</section>
 				{/if}
-				{#if canEdit}
-					<section class="card card-pad stack">
-						<h2 class="section-title">{m.activity_add_items()}</h2>
-						<ul class="list">
-							{#each unlinkedItems as product (product.id)}
-								<li>
-									<div class="list-main">
-										<strong>{localize(product.name, '')}</strong><span
-											>{groups.find((group) => group.id === product.group_id)?.path ??
-												product.group_id}</span>
-									</div>
-									<button
-										class="button-link secondary"
-										type="button"
-										disabled={linkingItemId !== null}
-										onclick={() => void linkItem(product.id)}>{m.activity_add_item()}</button>
-								</li>
-							{:else}<li class="empty-state">{m.empty()}</li>{/each}
-						</ul>
-					</section>
-				{/if}
+				<!-- PROOF OF CONCEPT: mock sales categories; the checkbox is local state only. -->
+				<section class="card card-pad stack">
+					<h2 class="section-title">{m.sales_categories()}</h2>
+					<div class="toolbar category-imports">
+						{#each adminGroupIds as groupId (groupId)}
+							{@const group = groups.find((entry) => entry.id === groupId)}
+							<button
+								class="button-link secondary"
+								type="button"
+								disabled={importingGroupId !== null}
+								onclick={() => void importGroupProducts(groupId)}>
+								{m.activity_import_group({
+									group: group ? localize(group.name, group.path) : groupId
+								})}
+							</button>
+						{/each}
+					</div>
+					<ul class="list category-choice-list">
+						{#each salesCategories as category (category.id)}
+							{@const members = linkedItems.filter((product) =>
+								category.productIds.includes(product.id)
+							)}
+							<li class="category-choice">
+								<label class="category-choice-head">
+									<input
+										type="checkbox"
+										checked={usedCategoryIds.has(category.id)}
+										onchange={(event) =>
+											toggleCategoryUsed(category.id, event.currentTarget.checked)} />
+									<strong>{category.name}</strong>
+								</label>
+								{#if members.length === 0}
+									<p class="muted">{m.product_category_empty()}</p>
+								{:else}
+									<ul class="list category-choice-members">
+										{#each members as product (product.id)}
+											{@const editUrl = `${resolve('/products/[id]', { id: product.id })}?activity=${id}`}
+											<li>
+												<div class="list-main">
+													<strong>{localize(product.name, '')}</strong><span
+														>{kronor(product.price)}</span>
+												</div>
+												<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
+												<a class="button-link secondary" href={editUrl}>{m.edit()}</a>
+											</li>
+										{/each}
+									</ul>
+								{/if}
+							</li>
+						{:else}<li class="empty-state">{m.product_categories_empty()}</li>{/each}
+					</ul>
+				</section>
 			{/if}
 
 			<div class="editor-action-dock">
@@ -1805,6 +1870,26 @@
 	}
 	.capacity-sold {
 		opacity: 0.45;
+	}
+	/* PROOF OF CONCEPT: mock sales categories in the linking tab. */
+	.category-imports {
+		flex-wrap: wrap;
+	}
+	.category-choice-list {
+		gap: 12px;
+	}
+	.category-choice {
+		display: grid;
+		gap: 6px;
+	}
+	.category-choice-head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		cursor: pointer;
+	}
+	.category-choice-members {
+		margin-left: 24px;
 	}
 	.capacity-swatch {
 		width: 10px;
