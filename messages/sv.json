@@ -541,6 +541,7 @@
 	"activity_add_items": "Lägg till befintliga produkter",
 	"activity_import_group": "Importera alla från {group}",
 	"activity_add_item": "Lägg till",
+	"activity_unlink_item": "Koppla bort",
 	"base_price": "Grundpris",
 	"stock_available_units": "{unit} till försäljning",
 	"value_per_unit": "Värde per enhet",

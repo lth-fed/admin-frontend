@@ -22,7 +22,7 @@
 		type SalesCategory
 	} from '$lib/sales-categories';
 	import { isOnSale } from '$lib/stock-products';
-	import { Plus, Trash2 } from '@lucide/svelte';
+	import { ChevronDown, ChevronRight, Plus, Trash2 } from '@lucide/svelte';
 	import { Switch } from '@svar-ui/svelte-core';
 	import { onMount } from 'svelte';
 
@@ -39,7 +39,7 @@
 	// PROOF OF CONCEPT: sales categories are a frontend-only mock (localStorage), see sales-categories.ts.
 	let showCategories = $state(false);
 	let categories = $state<SalesCategory[]>([]);
-	let openCategoryId = $state<string | null>(null);
+	let expandedCategoryId = $state<string | null>(null);
 	// Activities the group's products are sold on; the export can be narrowed to one of them.
 	let activityTitles = $state<BriefActivity[]>([]);
 	const activities = $derived(
@@ -88,7 +88,7 @@
 		exportActivityId = '';
 		// PROOF OF CONCEPT: mock categories are kept per group in localStorage.
 		categories = loadSalesCategories(id);
-		openCategoryId = null;
+		expandedCategoryId = null;
 		void loadProducts(id);
 	});
 
@@ -114,7 +114,7 @@
 			productIds: []
 		};
 		categories = [...categories, category];
-		openCategoryId = category.id;
+		expandedCategoryId = category.id;
 		persistCategories();
 	}
 
@@ -126,7 +126,7 @@
 	}
 
 	function toggleCategory(id: string): void {
-		openCategoryId = openCategoryId === id ? null : id;
+		expandedCategoryId = expandedCategoryId === id ? null : id;
 	}
 
 	/** A product belongs to at most one category, so it is removed from the others first. */
@@ -210,22 +210,6 @@
 </script>
 
 <svelte:head><title>{m.products()} · {m.app_name()}</title></svelte:head>
-
-<svelte:window
-	onclick={(event) => {
-		if (!openCategoryId) return;
-		// composedPath() keeps the nodes from dispatch time, so a button that disappears from the
-		// list (after adding/removing a product) still counts as a click inside the category box.
-		const insideCategory = event.composedPath().some(
-			(node) =>
-				node instanceof Element &&
-				// The product picker is a SearchSelect whose dropdown is portalled to <body>.
-				(node.classList.contains('category-box') ||
-					node.classList.contains('options') ||
-					node.getAttribute('role') === 'option')
-		);
-		if (!insideCategory) openCategoryId = null;
-	}} />
 
 <header class="page-header with-group-picker">
 	<div>
@@ -311,17 +295,24 @@
 				{#if categories.length === 0}
 					<p class="empty-state">{m.product_categories_empty()}</p>
 				{:else}
-					<div class="category-boxes">
+					<ul class="category-list">
 						{#each categories as category (category.id)}
 							{@const members = productsInCategory(category)}
-							<div class="category-box" class:open={openCategoryId === category.id}>
-								<button
-									class="category-toggle"
-									type="button"
-									aria-expanded={openCategoryId === category.id}
-									aria-label={m.sales_categories()}
-									onclick={() => toggleCategory(category.id)}></button>
-								<div class="category-head">
+							{@const expanded = expandedCategoryId === category.id}
+							<li class="category-row">
+								<div class="category-row-head">
+									<button
+										class="icon-button category-expand"
+										type="button"
+										aria-expanded={expanded}
+										aria-label={category.name || m.product_new_category()}
+										onclick={() => toggleCategory(category.id)}>
+										{#if expanded}
+											<ChevronDown size={16} />
+										{:else}
+											<ChevronRight size={16} />
+										{/if}
+									</button>
 									<input
 										class="category-name"
 										aria-label={m.product_category_name()}
@@ -330,15 +321,15 @@
 										oninput={(event) => renameCategory(category.id, event.currentTarget.value)} />
 									<span class="category-count">{category.productIds.length}</span>
 								</div>
-								<div class="category-popover">
-									{#if members.length === 0}
-										<p class="muted">{m.product_category_empty()}</p>
-									{:else}
-										<ul class="list category-members">
-											{#each members as product (product.id)}
-												<li>
-													<span>{localize(product.name, '')}</span>
-													{#if openCategoryId === category.id}
+								{#if expanded}
+									<div class="category-detail">
+										{#if members.length === 0}
+											<p class="muted">{m.product_category_empty()}</p>
+										{:else}
+											<ul class="list category-members">
+												{#each members as product (product.id)}
+													<li>
+														<span>{localize(product.name, '')}</span>
 														<button
 															type="button"
 															class="icon-button danger-button"
@@ -346,12 +337,10 @@
 															onclick={() => removeProductFromCategory(category.id, product.id)}>
 															<Trash2 size={14} />
 														</button>
-													{/if}
-												</li>
-											{/each}
-										</ul>
-									{/if}
-									{#if openCategoryId === category.id}
+													</li>
+												{/each}
+											</ul>
+										{/if}
 										<div class="category-add">
 											<span class="category-add-title">{m.product_category_unassigned()}</span>
 											{#if unassignedProducts.length === 0}
@@ -368,11 +357,11 @@
 													onchange={(productId) => addProductToCategory(category.id, productId)} />
 											{/if}
 										</div>
-									{/if}
-								</div>
-							</div>
+									</div>
+								{/if}
+							</li>
 						{/each}
-					</div>
+					</ul>
 				{/if}
 			</section>
 		{/if}
@@ -465,101 +454,55 @@
 		color: #e6ece8;
 	}
 	/* PROOF OF CONCEPT: mock sales categories. */
-	/* Same grid as the product cards, so a category box is as large as a product card. */
-	.category-boxes {
+	.category-list {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-		grid-auto-rows: 1fr;
-		gap: 16px;
-	}
-	.category-box {
-		position: relative;
-	}
-	/* The box background is a button behind the content, so anywhere but the name opens the popover. */
-	.category-toggle {
-		position: absolute;
-		inset: 0;
-		border: 1px solid #303531;
-		border-radius: 18px;
+		list-style: none;
+		margin: 0;
 		padding: 0;
-		background: #161918;
-		cursor: pointer;
 	}
-	.category-box:hover .category-toggle,
-	.category-box.open .category-toggle {
-		border-color: #3d4a41;
+	.category-row {
+		border-bottom: 1px solid #2a2f2c;
 	}
-	.category-head {
-		position: relative;
-		z-index: 1;
+	.category-row:last-child {
+		border-bottom: 0;
+	}
+	.category-row-head {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 4px;
-		min-height: 8.5rem;
-		padding: 18px 20px;
-		pointer-events: none;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 0;
+	}
+	.category-expand {
+		color: #969d98;
 	}
 	.category-name {
-		align-self: stretch;
+		flex: 1;
 		min-width: 0;
-		pointer-events: auto;
 		border: 1px solid transparent;
 		border-radius: 8px;
-		padding: 2px 6px;
-		margin: -2px -6px;
+		padding: 4px 8px;
+		margin-left: -8px;
 		color: #e4e7e5;
 		background: transparent;
 		font: inherit;
-		font-size: 1.05rem;
 		font-weight: 650;
 	}
-	.category-box:hover .category-name,
+	.category-row-head:hover .category-name,
 	.category-name:focus {
 		border-color: #3d4a41;
 		background: #141715;
 	}
 	.category-count {
-		pointer-events: none;
-		padding-top: 2px;
 		color: #969d98;
 		font-size: 0.78rem;
 	}
-	.category-popover {
-		position: absolute;
-		top: calc(100% + 6px);
-		right: 0;
-		left: 0;
-		z-index: 20;
-		display: none;
-		gap: 8px;
-		min-width: 18rem;
-		max-width: 80vw;
-		/* No overflow here: the SearchSelect dropdown renders inside the popover. */
-		border: 1px solid #303531;
-		border-radius: 10px;
-		padding: 10px;
-		background: #1a1d1b;
-		box-shadow: 0 12px 30px rgb(0 0 0 / 0.35);
-		pointer-events: none;
-	}
-	.category-box:hover .category-popover,
-	.category-box.open .category-popover {
+	.category-detail {
 		display: grid;
+		gap: 10px;
+		padding: 0 0 12px 34px;
 	}
-	.category-box.open .category-popover {
-		pointer-events: auto;
-	}
-	.category-members {
-		max-height: 10rem;
-		overflow-y: auto;
-	}
-	.category-popover .list {
-		gap: 4px;
-	}
-	.category-popover .list > li {
-		padding: 2px 0;
-		font-size: 0.85rem;
+	.category-members > li {
+		padding: 8px 0;
 	}
 	.category-add {
 		display: grid;

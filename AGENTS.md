@@ -64,18 +64,21 @@ written to files in their project.
   that is why the stock rows can advance focus on Enter without intercepting keys. Svar's `Combo`
   remains only in `UserList.svelte`.
 
-- Editor field validation follows one pattern: `validate()` returns `{ field, message } | null`, `invalidField` holds the offending field key (a message string like `m.name_sv()`), and markup wires it to `errorSv`/`errorEn`, `error` or `class:field-error`. Never just return a message — the red border/highlight comes from `invalidField`.
+- Editor field validation follows one pattern: `validate()` returns `{ field, message } | null`,
+  `invalidField` holds the offending field key (a message string like `m.name_sv()`), and markup
+  wires it to `errorSv`/`errorEn`, `error` or `class:field-error`. Never just return a message — the
+  red border/highlight comes from `invalidField`.
 - `ProductEditor` has a reduced "Alkohol" view: pass `showViewPicker` (used by `/products/new`) to
-  get a segmented view picker (two icon-over-label buttons, one full-width rounded box); `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content
-  and the bookkeeping tag dropdown and hides everything else. In that view Details and Lager render
-  side by side (`.simplified-form`; other sections span both columns). `viewChoice` is persisted
-  on the product in `ui_specialization` (`'alcohol'` = reduced; existing/copied products reload it),
-  and is remembered per browser via `src/lib/product-view.ts` (`fed-admin:product-view`); the picker
-  owns the choice after load. For non-ticket products the view drives `sales_stock`: switching to
-  alcohol sets `i32::MAX`, back to full sets `0`, and a new product created in that view starts
-  unlimited. A new product's managing
-  group (`group_id`) comes from the `groupId` prop (`/products/new?group=`) or
-  `resolveActiveGroup(inventoryGroupKey, …)`; `sales_target_id` still defaults to the first sales
+  get a segmented view picker (two icon-over-label buttons, one full-width rounded box);
+  `simplifiedView` keeps Details, the stock switches + "Enhet", alcohol content and the bookkeeping
+  tag dropdown and hides everything else. In that view Details and Lager render side by side
+  (`.simplified-form`; other sections span both columns). `viewChoice` is persisted on the product
+  in `ui_specialization` (`'alcohol'` = reduced; existing/copied products reload it), and is
+  remembered per browser via `src/lib/product-view.ts` (`fed-admin:product-view`); the picker owns
+  the choice after load. For non-ticket products the view drives `sales_stock`: switching to alcohol
+  sets `i32::MAX`, back to full sets `0`, and a new product created in that view starts unlimited. A
+  new product's managing group (`group_id`) comes from the `groupId` prop (`/products/new?group=`)
+  or `resolveActiveGroup(inventoryGroupKey, …)`; `sales_target_id` still defaults to the first sales
   target, and activity/copy flows still win.
 
 - Admin pages can remember an "active group" per page with `ActiveGroupPicker` +
@@ -115,13 +118,18 @@ written to files in their project.
   `releaseMissed(product)` in `src/lib/product.ts` (ticket, not released, `sales_start` older than
   the 5-minute grace) drives the warning pill (`ReleaseMissedPill`) and editor banner.
 
-- Purchase totals in the admin UI must use each purchase's own amounts, never the current
-  catalogue: each `AdminPurchasedAddon` carries `is_base_price` + `selected_options_prices`
-  (aligned with `selected_options`) snapshotted at the original sale. Per the payout rule
-  (reports show what the sales target group receives), use the snapshot sum — not
-  `AdminPurchasedTicket.paid_price`, which is the current owner's payment and becomes the resale
-  price after a resale. `PurchaseGrid` and `purchase-csv.ts` rely on this.
+- Purchase totals in the admin UI must use each purchase's own amounts, never the current catalogue:
+  each `AdminPurchasedAddon` carries `is_base_price` + `selected_options_prices` (aligned with
+  `selected_options`) snapshotted at the original sale. Per the payout rule (reports show what the
+  sales target group receives), use the snapshot sum — not `AdminPurchasedTicket.paid_price`, which
+  is the current owner's payment and becomes the resale price after a resale. `PurchaseGrid` and
+  `purchase-csv.ts` rely on this.
 
 - Purchase ownership history renders as an indented timeline (`ol.history-timeline`) inside the
   purchase row; step badges use `purchases_history_{purchase,resale,transfer}` and refunds use the
   global `.pill.refunded` (defined in `src/routes/layout.css` + pink theme override).
+
+- PoC "sales categories" (branch `activity-product-linking`, to be removed before main): mock data
+  in `src/lib/sales-categories.ts` (localStorage `fed-admin:poc-sales-categories:<groupId>`),
+  rendered as expandable rows (not boxes/popovers) on `/products` and in the activity editor's
+  Länkning tab. `SearchSelect` takes `focusOnMount` to focus (and open) its input.

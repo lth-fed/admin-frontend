@@ -20,6 +20,7 @@
 		listActivityProducts,
 		listGroupProducts,
 		linkActivityItem,
+		unlinkActivityItem,
 		listGroupResales,
 		saveProduct,
 		listAddons,
@@ -77,7 +78,17 @@
 		type SalesCategory
 	} from '$lib/sales-categories';
 	import { defaultTransferGroups, sameGroups } from '$lib/transfer-settings';
-	import { Copy, Download, Eye, EyeOff, Plus, Send, Trash2 } from '@lucide/svelte';
+	import {
+		ChevronDown,
+		ChevronRight,
+		Copy,
+		Download,
+		Eye,
+		EyeOff,
+		Plus,
+		Send,
+		Trash2
+	} from '@lucide/svelte';
 	import { Switch } from '@svar-ui/svelte-core';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { toasts } from '$lib/toasts.svelte';
@@ -115,9 +126,12 @@
 	let availableItems = $state<AdminProduct[]>([]);
 	let linkingItemId = $state<string | null>(null);
 	let importingGroupId = $state<string | null>(null);
+	let unlinkingItemId = $state<string | null>(null);
 	// PROOF OF CONCEPT: mock sales categories and whether each one is "used" for the activity.
 	let salesCategories = $state<SalesCategory[]>([]);
 	const usedCategoryIds = new SvelteSet<string>();
+	const usedProductIds = new SvelteSet<string>();
+	const expandedCategoryIds = new SvelteSet<string>();
 
 	// PROOF OF CONCEPT: read the mock categories for every administered group and merge same names.
 	$effect(() => {
@@ -361,10 +375,57 @@
 		}
 	}
 
-	/** PROOF OF CONCEPT: local-only checkbox state; nothing is linked or saved. */
+	/**
+	 * PROOF OF CONCEPT: local-only checkbox state; nothing is linked or saved. Toggling a category
+	 * toggles every product shown inside it along with it.
+	 */
 	function toggleCategoryUsed(categoryId: string, used: boolean): void {
 		if (used) usedCategoryIds.add(categoryId);
 		else usedCategoryIds.delete(categoryId);
+		const category = salesCategories.find((entry) => entry.id === categoryId);
+		if (!category) return;
+		for (const product of linkedItems) {
+			if (!category.productIds.includes(product.id)) continue;
+			if (used) usedProductIds.add(product.id);
+			else usedProductIds.delete(product.id);
+		}
+	}
+
+	/**
+	 * PROOF OF CONCEPT: ticking a product ticks its category; unticking the last ticked product in
+	 * a category also unticks the category.
+	 */
+	function toggleProductUsed(productId: string, used: boolean): void {
+		if (used) usedProductIds.add(productId);
+		else usedProductIds.delete(productId);
+		const category = salesCategories.find((entry) => entry.productIds.includes(productId));
+		if (!category) return;
+		if (used) {
+			usedCategoryIds.add(category.id);
+			return;
+		}
+		const anyUsed = linkedItems.some(
+			(product) => category.productIds.includes(product.id) && usedProductIds.has(product.id)
+		);
+		if (!anyUsed) usedCategoryIds.delete(category.id);
+	}
+
+	function toggleCategoryExpanded(categoryId: string): void {
+		if (expandedCategoryIds.has(categoryId)) expandedCategoryIds.delete(categoryId);
+		else expandedCategoryIds.add(categoryId);
+	}
+
+	async function unlinkItem(productId: string): Promise<void> {
+		if (!id) return;
+		unlinkingItemId = productId;
+		try {
+			await unlinkActivityItem(id, productId);
+			detailedTicketKinds = await listActivityProducts(id);
+		} catch (cause) {
+			error = frontendError(cause);
+		} finally {
+			unlinkingItemId = null;
+		}
 	}
 
 	async function linkItem(productId: string): Promise<void> {
@@ -1657,20 +1718,100 @@
 			{/if}
 
 			{#if editorTab === 'products' && id}
+				<!-- PROOF OF CONCEPT: mock sales categories; the checkbox is local state only. -->
 				<section class="card card-pad stack">
-					<h2 class="section-title">{m.activity_linked_items()}</h2>
-					<ul class="list">
-						{#each linkedItems as product (product.id)}
-							{@const editUrl = `${resolve('/products/[id]', { id: product.id })}?activity=${id}`}
-							<li>
-								<div class="list-main">
-									<strong>{localize(product.name, '')}</strong><span>{kronor(product.price)}</span>
-								</div>
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
-								<a class="button-link secondary" href={editUrl}>{m.edit()}</a>
-							</li>
-						{:else}<li class="empty-state">{m.empty()}</li>{/each}
-					</ul>
+					<div class="toolbar between">
+						<h2 class="section-title">{m.sales_categories()}</h2>
+						<div class="toolbar category-imports">
+							{#each adminGroupIds as groupId (groupId)}
+								{@const group = groups.find((entry) => entry.id === groupId)}
+								<button
+									class="button-link secondary"
+									type="button"
+									disabled={importingGroupId !== null}
+									onclick={() => void importGroupProducts(groupId)}>
+									{m.activity_import_group({
+										group: group ? localize(group.name, group.path) : groupId
+									})}
+								</button>
+							{/each}
+						</div>
+					</div>
+					{#if salesCategories.length === 0}
+						<p class="empty-state">{m.product_categories_empty()}</p>
+					{:else}
+						<ul class="category-list">
+							{#each salesCategories as category (category.id)}
+								{@const members = linkedItems.filter((product) =>
+									category.productIds.includes(product.id)
+								)}
+								{@const expanded = expandedCategoryIds.has(category.id)}
+								<li class="category-row">
+									<div class="category-row-head">
+										<label class="check-field category-choice">
+											<input
+												type="checkbox"
+												checked={usedCategoryIds.has(category.id)}
+												onchange={(event) =>
+													toggleCategoryUsed(category.id, event.currentTarget.checked)} />
+											<strong>{category.name}</strong>
+										</label>
+										<span class="category-count">{members.length}</span>
+										<button
+											class="icon-button category-expand"
+											type="button"
+											aria-expanded={expanded}
+											aria-label={category.name}
+											onclick={() => toggleCategoryExpanded(category.id)}>
+											{#if expanded}
+												<ChevronDown size={22} />
+											{:else}
+												<ChevronRight size={22} />
+											{/if}
+										</button>
+									</div>
+									{#if expanded}
+										{#if members.length === 0}
+											<p class="muted category-detail">{m.product_category_empty()}</p>
+										{:else}
+											<ul class="list category-members">
+												{#each members as product (product.id)}
+													{@const editUrl = `${resolve('/products/[id]', { id: product.id })}?activity=${id}`}
+													<li class="product-row">
+														<label class="check-field">
+															<input
+																type="checkbox"
+																aria-label={localize(product.name, '')}
+																checked={usedProductIds.has(product.id)}
+																onchange={(event) =>
+																	toggleProductUsed(product.id, event.currentTarget.checked)} />
+														</label>
+														<div class="list-main">
+															<strong>{localize(product.name, '')}</strong><span
+																>{kronor(product.price)}</span>
+														</div>
+														<div class="toolbar">
+															{#if canEdit}
+																<button
+																	class="button-link secondary danger-button"
+																	type="button"
+																	disabled={unlinkingItemId !== null}
+																	onclick={() => void unlinkItem(product.id)}>
+																	{m.activity_unlink_item()}
+																</button>
+															{/if}
+															<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
+															<a class="button-link secondary" href={editUrl}>{m.edit()}</a>
+														</div>
+													</li>
+												{/each}
+											</ul>
+										{/if}
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					{/if}
 				</section>
 				<section class="card card-pad stack">
 					<h2 class="section-title">{m.activity_linked_questionnaires()}</h2>
@@ -1725,56 +1866,38 @@
 							})}?activity={id}">{m.activity_take_out_stock()}</a>
 					</section>
 				{/if}
-				<!-- PROOF OF CONCEPT: mock sales categories; the checkbox is local state only. -->
 				<section class="card card-pad stack">
-					<h2 class="section-title">{m.sales_categories()}</h2>
-					<div class="toolbar category-imports">
-						{#each adminGroupIds as groupId (groupId)}
-							{@const group = groups.find((entry) => entry.id === groupId)}
-							<button
-								class="button-link secondary"
-								type="button"
-								disabled={importingGroupId !== null}
-								onclick={() => void importGroupProducts(groupId)}>
-								{m.activity_import_group({
-									group: group ? localize(group.name, group.path) : groupId
-								})}
-							</button>
-						{/each}
-					</div>
-					<ul class="list category-choice-list">
-						{#each salesCategories as category (category.id)}
-							{@const members = linkedItems.filter((product) =>
-								category.productIds.includes(product.id)
-							)}
-							<li class="category-choice">
-								<label class="category-choice-head">
+					<h2 class="section-title">{m.activity_linked_items()}</h2>
+					<ul class="list">
+						{#each linkedItems as product (product.id)}
+							{@const editUrl = `${resolve('/products/[id]', { id: product.id })}?activity=${id}`}
+							<li class="product-row">
+								<label class="check-field">
 									<input
 										type="checkbox"
-										checked={usedCategoryIds.has(category.id)}
+										aria-label={localize(product.name, '')}
+										checked={usedProductIds.has(product.id)}
 										onchange={(event) =>
-											toggleCategoryUsed(category.id, event.currentTarget.checked)} />
-									<strong>{category.name}</strong>
+											toggleProductUsed(product.id, event.currentTarget.checked)} />
 								</label>
-								{#if members.length === 0}
-									<p class="muted">{m.product_category_empty()}</p>
-								{:else}
-									<ul class="list category-choice-members">
-										{#each members as product (product.id)}
-											{@const editUrl = `${resolve('/products/[id]', { id: product.id })}?activity=${id}`}
-											<li>
-												<div class="list-main">
-													<strong>{localize(product.name, '')}</strong><span
-														>{kronor(product.price)}</span>
-												</div>
-												<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
-												<a class="button-link secondary" href={editUrl}>{m.edit()}</a>
-											</li>
-										{/each}
-									</ul>
-								{/if}
+								<div class="list-main">
+									<strong>{localize(product.name, '')}</strong><span>{kronor(product.price)}</span>
+								</div>
+								<div class="toolbar">
+									{#if canEdit}
+										<button
+											class="button-link secondary danger-button"
+											type="button"
+											disabled={unlinkingItemId !== null}
+											onclick={() => void unlinkItem(product.id)}>
+											{m.activity_unlink_item()}
+										</button>
+									{/if}
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the route is resolved, the query is appended -->
+									<a class="button-link secondary" href={editUrl}>{m.edit()}</a>
+								</div>
 							</li>
-						{:else}<li class="empty-state">{m.product_categories_empty()}</li>{/each}
+						{:else}<li class="empty-state">{m.empty()}</li>{/each}
 					</ul>
 				</section>
 			{/if}
@@ -1875,21 +1998,80 @@
 	.category-imports {
 		flex-wrap: wrap;
 	}
-	.category-choice-list {
-		gap: 12px;
-	}
-	.category-choice {
+	.category-list {
 		display: grid;
-		gap: 6px;
+		list-style: none;
+		margin: 0;
+		padding: 0;
 	}
-	.category-choice-head {
+	.category-row {
+		border-bottom: 1px solid #2a2f2c;
+	}
+	.category-row:last-child {
+		border-bottom: 0;
+	}
+	.category-row-head {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 10px;
+		padding: 8px 0;
+	}
+	.category-choice {
+		flex: 1;
 		cursor: pointer;
 	}
-	.category-choice-members {
-		margin-left: 24px;
+	.product-row .list-main {
+		flex: 1;
+	}
+	/* Larger, rounder checkboxes in place of the browser default. */
+	.check-field input[type='checkbox'] {
+		appearance: none;
+		display: grid;
+		place-content: center;
+		width: 22px;
+		height: 22px;
+		margin: 0;
+		border: 1px solid #3d4a41;
+		border-radius: 8px;
+		background: #141715;
+		cursor: pointer;
+	}
+	.check-field input[type='checkbox']::after {
+		content: '';
+		width: 5px;
+		height: 10px;
+		border: solid #e6ece8;
+		border-width: 0 2px 2px 0;
+		transform: translateY(-1px) rotate(45deg) scale(0);
+		transition: transform 0.12s ease;
+	}
+	.check-field input[type='checkbox']:checked {
+		border-color: #838c87;
+		background: #2b3330;
+	}
+	.check-field input[type='checkbox']:checked::after {
+		transform: translateY(-1px) rotate(45deg) scale(1);
+	}
+	.check-field input[type='checkbox']:focus-visible {
+		outline: 2px solid #838c87;
+		outline-offset: 2px;
+	}
+	.category-expand {
+		padding: 10px;
+		color: #969d98;
+	}
+	.category-count {
+		color: #969d98;
+		font-size: 0.78rem;
+	}
+	.category-detail {
+		padding: 0 0 10px 34px;
+	}
+	.category-members {
+		margin-left: 34px;
+	}
+	.category-members > li {
+		padding: 8px 0;
 	}
 	.capacity-swatch {
 		width: 10px;
