@@ -1867,7 +1867,15 @@
 					</section>
 				{/if}
 				<section class="card card-pad stack">
-					<h2 class="section-title">{m.activity_linked_items()}</h2>
+					<div class="toolbar between">
+						<h2 class="section-title">{m.activity_linked_items()}</h2>
+						{#if canEdit}
+							<!-- TODO: disabled until the backend reset-to-movements endpoint exists. -->
+							<button class="button-link secondary" type="button" disabled>
+								{m.activity_reset_links()}
+							</button>
+						{/if}
+					</div>
 					<ul class="list">
 						{#each linkedItems as product (product.id)}
 							{@const editUrl = `${resolve('/products/[id]', { id: product.id })}?activity=${id}`}

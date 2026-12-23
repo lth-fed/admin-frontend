@@ -542,6 +542,7 @@
 	"activity_import_group": "Import all from {group}",
 	"activity_add_item": "Add",
 	"activity_unlink_item": "Unlink",
+	"activity_reset_links": "Reset links to movements",
 	"base_price": "Base price",
 	"stock_available_units": "{unit} for sale",
 	"value_per_unit": "Value per unit",
